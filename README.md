@@ -2,7 +2,7 @@
 
 An orderflow trading screen that runs in the browser: liquidity heatmap, trade bubbles, absorption, iceberg and stop-run markers, volume profile, CVD, footprint chart, DOM with paper trading, time & sales, and replay.
 
-**Live site:** https://joshuan23.github.io/depthline/
+**Live site:** https://joshuan23.github.io/Depthline/
 
 ## Data feeds
 

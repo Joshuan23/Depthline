@@ -118,6 +118,7 @@ select,.inp{background:var(--pan2);border:1px solid var(--line);border-radius:6p
       <div class="tabs" role="tablist" aria-label="Main view">
         <button role="tab" data-view="heat" class="on" aria-selected="true">Heatmap</button>
         <button role="tab" data-view="foot" aria-selected="false">Footprint</button>
+        <button role="tab" data-view="sig" aria-selected="false" id="tabSig">Signals<i class="cnt"></i></button>
       </div>
       <div class="chips" id="chips">
         <button class="chip" data-k="bubbles"><i style="background:linear-gradient(90deg,var(--buy) 50%,var(--sell) 50%)"></i>Bubbles</button>
@@ -125,6 +126,7 @@ select,.inp{background:var(--pan2);border:1px solid var(--line);border-radius:6p
         <button class="chip" data-k="iceberg"><i style="background:var(--ice);border-radius:2px"></i>Icebergs</button>
         <button class="chip" data-k="stoprun"><i style="background:var(--acc)"></i>Stop runs</button>
         <button class="chip" data-k="profile"><i style="background:#c9ccd2;border-radius:1px"></i>Profile</button>
+        <button class="chip" data-k="setups"><i style="background:linear-gradient(180deg,var(--buy) 50%,var(--sell) 50%);border-radius:2px"></i>Signals</button>
       </div>
       <h2 class="mtitle" id="mTitle">Footprint</h2>
       <button class="q" id="qMain" data-g="g-heatmap" aria-label="How to use this view">?</button>
@@ -143,6 +145,53 @@ select,.inp{background:var(--pan2);border:1px solid var(--line);border-radius:6p
       <div class="tip" id="tip" hidden></div>
     </div>
     <div class="cv" id="footWrap" hidden><canvas id="foot" aria-label="Footprint chart"></canvas></div>
+<style>
+.sigv{flex:1;overflow-y:auto;padding:12px 14px 24px;min-height:0}
+.sigtop{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.sigtop>div{flex:1;min-width:200px}
+.sigtop h2{margin:0;font-size:16px}
+.sigtop p{margin:2px 0 0;font-size:12px;color:var(--mut)}
+.sigstats{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-bottom:12px}
+.sigstats div{background:var(--pan2);padding:8px 10px;display:flex;flex-direction:column}
+.sigstats span{font:11px Geist,system-ui,sans-serif;color:var(--mut)}
+.sigstats b{font-size:18px;font-weight:600}
+.up{color:#5fe0aa}.dn{color:#ff8077}
+.siglist{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.sg{background:var(--pan2);border:1px solid var(--line);border-left:4px solid var(--buy);border-radius:8px;padding:10px 12px}
+.sg.sell{border-left-color:var(--sell)}
+.sgh{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.sgb{font-size:13px;color:#5fe0aa}.sg.sell .sgb{color:#ff8077}
+.sgn{font-weight:600}
+.sgt{margin-left:auto;font-size:12px;color:var(--mut)}
+.sgp{font-size:13px;margin-top:4px;color:#c9ccd2}
+.sgw{font-size:13px;color:var(--mut);margin-top:4px}
+.sgf{display:flex;align-items:center;gap:8px;margin-top:8px}
+.sgf .btn{margin-left:auto;height:32px}
+.st{font-size:12px;padding:3px 8px;border-radius:10px;background:#2a2c31;color:#c9ccd2}
+.st.won{background:#123b2d;color:#9ff0cf}.st.lost{background:#3f1714;color:#ffb3ac}.st.open{background:#3a2a10;color:#ffd28a}
+.sgempty{color:var(--mut);padding:20px 4px;list-style:none}
+.signote{font-size:12px;color:var(--mut);margin-top:14px}
+.signote a{color:#ffb08a}
+.cnt{display:inline-block;min-width:16px;padding:0 4px;margin-left:5px;border-radius:8px;background:var(--acc);color:#fff;font:600 10px/16px Geist,system-ui,sans-serif;font-style:normal;text-align:center;vertical-align:1px}
+.cnt:empty{display:none}
+.sigban{position:fixed;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:25;width:min(560px,94vw);background:#16171a;border:1px solid #3a3d44;border-left:5px solid var(--buy);border-radius:10px;padding:10px 12px;box-shadow:0 10px 30px #0009;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.sigban.sell{border-left-color:var(--sell)}
+.sigban .bt{flex:1;min-width:200px;display:flex;flex-direction:column}
+.sigban .bt b{font-size:15px}
+.sigban .bt span{font-size:12px;color:#c9ccd2}
+.sigban .bb{display:flex;gap:6px;align-items:center}
+.sigban .x{width:32px;height:32px}
+</style>
+    <div class="sigv" id="sigWrap" hidden>
+      <div class="sigtop">
+        <div><h2>Entry signals</h2><p id="alStat">Alerts off.</p></div>
+        <button class="btn pri" id="bAlerts">Turn on alerts</button>
+        <button class="btn" id="bTestAl">Test alert</button>
+      </div>
+      <div class="sigstats num" id="sigStats"></div>
+      <ul class="siglist" id="sigList"></ul>
+      <p class="signote">Each signal is scored automatically: a win if price reaches its target before its stop, expired after 20 minutes. Signals are rules of thumb for paper trading, not advice, and they are often wrong. <a href="#g-signals" id="sigHelp">How the signals work</a></p>
+    </div>
     <div class="replay" id="replay" hidden>
       <button class="btn" id="rPlay">Play</button>
       <select id="rSpd" aria-label="Replay speed"><option value="1">1×</option><option value="2">2×</option><option value="5">5×</option><option value="10" selected>10×</option><option value="20">20×</option></select>
@@ -200,12 +249,14 @@ select,.inp{background:var(--pan2);border:1px solid var(--line);border-radius:6p
   .app{grid-template-columns:minmax(0,1fr)}
   .side{display:contents}
   .app>.panel,.side>.panel{display:none}
-  body[data-m=heat] #vMain,body[data-m=foot] #vMain{display:flex}
+  body[data-m=heat] #vMain,body[data-m=foot] #vMain,body[data-m=sig] #vMain{display:flex}
   body[data-m=dom] #vDom{display:flex}
   body[data-m=tape] #vTape{display:flex}
   #vMain .tabs{display:none}
   body[data-m=foot] .mtitle{display:block}
-  .mnav{display:grid;grid-template-columns:repeat(5,1fr);background:var(--pan);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+  .mnav button{position:relative}
+  .mnav .cnt{position:absolute;top:5px;left:calc(50% + 5px);margin:0}
+  .mnav{display:grid;grid-template-columns:repeat(6,1fr);background:var(--pan);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
   .mnav button{height:52px;border:0;background:none;color:var(--mut);font-size:12px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
   .mnav button[aria-current=true]{color:var(--ink);box-shadow:inset 0 2px 0 var(--acc)}
   .mnav svg{width:18px;height:18px}
@@ -235,6 +286,7 @@ select,.inp{background:var(--pan2);border:1px solid var(--line);border-radius:6p
   <button data-m="heat" aria-current="true"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 5h14M2 9h14M2 13h14"/><circle cx="11" cy="9" r="2.6" fill="currentColor"/></svg>Heatmap</button>
   <button data-m="foot"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="5" height="12"/><rect x="10" y="5" width="5" height="9"/></svg>Footprint</button>
   <button data-m="dom"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 3h14M2 7h14M2 11h14M2 15h14M9 2v14"/></svg>DOM</button>
+  <button data-m="sig"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 15V4M2 7l3-3 3 3M13 3v11M10 11l3 3 3-3"/></svg>Signals<i class="cnt"></i></button>
   <button data-m="tape"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 4h12M3 8h12M3 12h8"/></svg>Tape</button>
   <button data-m="guide"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="9" cy="9" r="7"/><path d="M7 7a2 2 0 1 1 2.6 1.9c-.4.2-.6.5-.6 1V11M9 13.5v.2"/></svg>Guide</button>
 </nav>
@@ -277,7 +329,7 @@ select,.inp{background:var(--pan2);border:1px solid var(--line);border-radius:6p
 <aside class="sheet" id="guide" aria-label="Guide" role="dialog">
   <div class="sh"><h2>How to use Depthline</h2><button class="x" data-close aria-label="Close guide">✕</button></div>
   <nav class="gnav">
-    <a href="#g-start">Quick start</a><a href="#g-stocks">Stocks setup</a><a href="#g-heatmap">Heatmap</a><a href="#g-bubbles">Bubbles</a><a href="#g-absorption">Absorption</a><a href="#g-iceberg">Icebergs</a><a href="#g-stoprun">Stop runs</a><a href="#g-profile">Volume profile</a><a href="#g-cvd">CVD &amp; imbalance</a><a href="#g-footprint">Footprint</a><a href="#g-dom">DOM &amp; paper trading</a><a href="#g-tape">Time &amp; sales</a><a href="#g-replay">Replay</a><a href="#g-site">Your website</a>
+    <a href="#g-start">Quick start</a><a href="#g-stocks">Stocks setup</a><a href="#g-signals">Entry signals</a><a href="#g-heatmap">Heatmap</a><a href="#g-bubbles">Bubbles</a><a href="#g-absorption">Absorption</a><a href="#g-iceberg">Icebergs</a><a href="#g-stoprun">Stop runs</a><a href="#g-profile">Volume profile</a><a href="#g-cvd">CVD &amp; imbalance</a><a href="#g-footprint">Footprint</a><a href="#g-dom">DOM &amp; paper trading</a><a href="#g-tape">Time &amp; sales</a><a href="#g-replay">Replay</a><a href="#g-site">Your website</a>
   </nav>
   <div class="sb" id="gbody">
     <section id="g-start">
@@ -320,6 +372,29 @@ select,.inp{background:var(--pan2);border:1px solid var(--line);border-radius:6p
       </ul>
       <h4>Market hours</h4>
       <p>Regular US trading runs 9:30 am to 4:00 pm Eastern, Monday to Friday. Outside those hours the screen connects and then waits for data.</p>
+    </section>
+
+    <section id="g-signals">
+      <h3>Entry signals and alerts</h3>
+      <p>Depthline watches for four setups and marks each one on the heatmap with a green <b>BUY</b> tag (arrow up) or a red <b>SELL</b> tag (arrow down) at the entry price. While a signal is open, a red dashed <b>STOP</b> line shows where the idea is wrong and a green dashed <b>TARGET</b> line shows where to take profit. When it finishes, a small circle marks the spot: a tick if it hit the target, a cross if it was stopped out, a dash if it expired after 20 minutes.</p>
+      <h4>The four signals</h4>
+      <ul>
+        <li><b>Wall holds:</b> heavy selling was absorbed (soaked up by waiting buyers), then price starts rising with buyers in control. The SELL version is the mirror image. The stop goes just past the absorption price.</li>
+        <li><b>Fake breakout:</b> a stop run pushed price through a level, then price came back past where the run started. The stop goes just past the end of the run.</li>
+        <li><b>Hidden buyer / hidden seller:</b> an iceberg keeps refilling, price sits just above it (below it for a seller), and buyers (sellers) are stepping in. The stop goes just past the iceberg.</li>
+        <li><b>Breakout retest:</b> price broke the last few minutes' high with strong buying and CVD agreeing, pulled back to the broken level, and the level held. The stop goes back below the level. The breakdown version is the mirror image.</li>
+      </ul>
+      <p>The target is 2× the risk by default; change it in Settings → Entry signals. There is a pause between signals so they don't pile up.</p>
+      <h4>The scoreboard</h4>
+      <p>The <b>Signals</b> tab lists every signal with its entry, stop, target and the reason it fired, and scores it automatically. Results are in <b>R</b>: 1R is the amount risked on one trade, so a win at a 2× target is +2R and a loss is −1R. With a 2× target, a signal needs to win more than one time in three to come out ahead. Judge it over many signals, not a handful.</p>
+      <p><b>Paper trade</b> on a signal buys or sells your order size and attaches its stop and target automatically.</p>
+      <h4>Alerts</h4>
+      <ul>
+        <li>Open the <b>Signals</b> tab and tap <b>Turn on alerts</b>. Each new signal then plays a sound, shows a banner, and sends a system notification where the browser allows it. Tap <b>Test alert</b> to check.</li>
+        <li>Alerts only fire while Depthline is open. Phones pause web pages when the screen locks or you switch apps.</li>
+        <li><b>Alerts on a locked phone:</b> keep Depthline open on a computer and use phone push. Install the free <b>ntfy</b> app, subscribe to a topic name that is hard to guess (for example depthline-8k2q7x), and type the same name in Settings → Entry signals → Phone push topic. Anyone who knows the topic name can read the alerts, so don't use your own name.</li>
+      </ul>
+      <p class="note">Signals are automated rules of thumb, not predictions or advice. They are often wrong, especially on thin data: Alpaca's free feed only sees IEX. Practise with paper trading and watch the scoreboard before risking money.</p>
     </section>
 
     <section id="g-heatmap">
@@ -509,6 +584,7 @@ select,.inp{background:var(--pan2);border:1px solid var(--line);border-radius:6p
   <div class="sb" id="setBody"></div>
 </aside>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="sigban" id="sigBan" role="alert" hidden></div>
 
 <script>
 {
@@ -518,7 +594,7 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const now=()=>Date.now();
 
 /* ───────────── settings ───────────── */
-const DEF={src:'alpaca',sym:{},steps:{},alpacaKey:'',alpacaSecret:'',alpacaFeed:'iex',relayUrl:'',contrast:1,bbo:true,bubbles:true,bubbleMin:0,bubbleScale:1,absorption:true,absWin:1500,absMult:2.5,absTicks:2,iceberg:true,iceMult:4,stoprun:true,stopTicks:6,stopWin:800,profile:true,orders:true,fpPeriod:60,fpImb:3,tapeMin:0};
+const DEF={src:'alpaca',setups:true,sigAbs:true,sigStop:true,sigIce:true,sigBreak:true,sigRR:2,alertsOn:false,alertSound:true,ntfyTopic:'',sym:{},steps:{},alpacaKey:'',alpacaSecret:'',alpacaFeed:'iex',relayUrl:'',contrast:1,bbo:true,bubbles:true,bubbleMin:0,bubbleScale:1,absorption:true,absWin:1500,absMult:2.5,absTicks:2,iceberg:true,iceMult:4,stoprun:true,stopTicks:6,stopWin:800,profile:true,orders:true,fpPeriod:60,fpImb:3,tapeMin:0};
 let S={...DEF};
 try{const j=JSON.parse(localStorage.getItem('depthline.v2')||'null');if(j&&typeof j==='object')S={...DEF,...j}}catch(e){}
 const save=()=>{try{localStorage.setItem('depthline.v2',JSON.stringify(S))}catch(e){}};
@@ -570,7 +646,7 @@ function onTrade(t,p,q,s){
   E.trades.push(x);if(E.trades.length>MAXTR)E.trades.splice(0,MAXTR/8);
   E.win.push(x);
   if(E.step)addAgg(x,E.prof,E.bars,E.step,S.fpPeriod*1000);
-  iceTrade(x);paperTrade(x);tapeDirty=true;
+  iceTrade(x);paperTrade(x);trackSignals(x);tapeDirty=true;
 }
 
 function stepOptions(mid){
@@ -618,7 +694,7 @@ function capture(){
   if(E.nid%8===0&&E.sideV.length>20){const s=[...E.sideV].sort((x,y)=>x-y);E.autoMin=s[Math.floor(s.length*.7)];E.ref95=s[Math.floor(s.length*.97)]||E.autoMin}
   const v=(a.bv+a.sv)*1000/COLMS;E.rn=(E.rn||0)+1;const al=Math.max(.015,1/E.rn);E.rate=E.rate*(1-al)+v*al;
   E.acc={bv:0,bpv:0,sv:0,spv:0};
-  detect(t);paperBook();
+  detect(t);paperBook();checkSignals(t);
 }
 
 /* ───────────── detectors ───────────── */
@@ -662,12 +738,12 @@ function iceCheck(t){
 }
 
 /* ───────────── paper trading ───────────── */
-const P={orders:[],pos:0,avg:0,real:0,nid:1,fills:[],mult:1};
-function resetPaper(){P.orders=[];P.pos=0;P.avg=0;P.real=0;P.fills=[]}
+const P={orders:[],pos:0,avg:0,real:0,nid:1,fills:[],mult:1,brackets:[]};
+function resetPaper(){P.orders=[];P.pos=0;P.avg=0;P.real=0;P.fills=[];P.brackets=[]}
 function fillP(side,price,q){
   if(P.pos===0||Math.sign(P.pos)===side){const n=Math.abs(P.pos)+q;P.avg=(P.avg*Math.abs(P.pos)+price*q)/n;P.pos+=side*q}
   else{const c=Math.min(q,Math.abs(P.pos));P.real+=c*(price-P.avg)*Math.sign(P.pos)*P.mult;P.pos+=side*q;if(Math.abs(P.pos)<1e-9){P.pos=0;P.avg=0}else if(Math.sign(P.pos)===side)P.avg=price}
-  P.pos=+P.pos.toFixed(9);
+  P.pos=+P.pos.toFixed(9);if(P.pos===0)P.brackets.length=0;
   P.fills.push({cid:E.nid-1,p:price,s:side});if(P.fills.length>300)P.fills.shift();
   toast(`${side>0?'Bought':'Sold'} ${fmtQ(q)} @ ${E.fp?E.fp.format(price):price} (paper)`);
 }
@@ -682,12 +758,131 @@ function placeLimit(side,price){
 }
 function market(side,q){if(!canTrade())return;q=q||orderQty();if(!q)return;fillP(side,side>0?book.ba:book.bb,q)}
 function paperTrade(x){
+  // protective stop and target attached to a signal's paper trade
+  for(const b of [...P.brackets]){
+    if(!P.brackets.includes(b))continue;
+    const ex=b.side>0?(x.p<=b.stop?b.stop:x.p>=b.target?b.target:null):(x.p>=b.stop?b.stop:x.p<=b.target?b.target:null);
+    if(ex!==null){P.brackets.splice(P.brackets.indexOf(b),1);fillP(-b.side,ex,b.qty)}
+  }
   if(!P.orders.length)return;
   P.orders=P.orders.filter(o=>{const hit=o.side>0?(x.p<o.price||(x.p===o.price&&x.s<0)):(x.p>o.price||(x.p===o.price&&x.s>0));if(hit)fillP(o.side,o.price,o.qty);return!hit});
 }
 function paperBook(){
   if(!P.orders.length)return;
   P.orders=P.orders.filter(o=>{const hit=o.side>0?book.ba<=o.price:book.bb>=o.price;if(hit)fillP(o.side,o.price,o.qty);return!hit});
+}
+
+/* ───────────── entry signals ───────────── */
+const SG={list:[],nid:1,last:{},lastAny:0,armed:null,unseen:0,dirty:true};
+const SIG_NAME={abs:['Wall holds','Wall holds'],stop:['Fake breakout','Fake breakout'],ice:['Hidden buyer','Hidden seller'],brk:['Breakout retest','Breakdown retest']};
+const sigName=s=>SIG_NAME[s.type][s.side>0?0:1];
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function resetSignals(){SG.list=[];SG.last={};SG.lastAny=0;SG.armed=null;SG.unseen=0;SG.dirty=true;const b=document.getElementById('sigBan');if(b)b.hidden=true}
+function flow(t,ms){let b=0,s=0;for(let i=E.trades.length-1;i>=0;i--){const x=E.trades[i];if(x.t<t-ms)break;if(x.s>0)b+=x.q;else s+=x.q}return{b,s,tot:b+s}}
+function confirmFlow(t,dir){const f=flow(t,2000);return f.tot>0&&(dir>0?f.b>f.s*1.2:f.s>f.b*1.2)}
+function lpRange(a,b){let hi=-Infinity,lo=Infinity,ch=-Infinity,cl=Infinity;for(let i=Math.max(0,a);i<b;i++){const c=E.hist[i];if(c.lp>hi)hi=c.lp;if(c.lp<lo)lo=c.lp;if(c.cvd>ch)ch=c.cvd;if(c.cvd<cl)cl=c.cvd}return{hi,lo,ch,cl}}
+function sigAllowed(type,side,t){
+  if(t-SG.lastAny<20000||t-(SG.last[type]||0)<90000)return false;
+  return!SG.list.some(s=>s.status==='open'&&s.type===type&&s.side===side);
+}
+function fireSignal(type,side,stopLvl,t,why,cap){
+  const st=E.step,entry=E.last,dp=Math.max(E.pdec,decOf(st)),r=v=>+v.toFixed(dp);
+  let risk=Math.abs(entry-stopLvl);if(!(risk>=2*st))risk=2*st;
+  // stop on the price grid, rounded away from the entry; skip ideas whose stop would be too wide
+  const stop=r(side>0?Math.floor((entry-risk)/st+1e-9)*st:Math.ceil((entry+risk)/st-1e-9)*st);risk=Math.abs(entry-stop);
+  if(risk>cap)return;
+  const s={id:SG.nid++,type,side,entry,stop,target:r(Math.round((entry+side*risk*S.sigRR)/st)*st),t,cid:E.nid-1,status:'open',why,sym:curSym,risk};
+  SG.list.unshift(s);if(SG.list.length>200)SG.list.pop();
+  SG.last[type]=t;SG.lastAny=t;SG.unseen++;SG.dirty=true;
+  alertSignal(s);
+}
+function checkSignals(t){
+  if(!S.setups||!E||!E.step||!E.fp||E.hist.length<240||!E.rate||!isFinite(E.last))return;
+  const st=E.step,n=E.hist.length,rg=lpRange(n-240,n),buf=Math.max(2*st,(rg.hi-rg.lo)*.2),p=E.last,f=v=>E.fp.format(v);
+  const chase=Math.max(4*st,buf),cap=Math.max(10*st,3*buf);  // don't chase a move that already left; don't take very wide stops
+  for(const m of E.marks){
+    if(m.used)continue;const age=t-m.t;
+    if(m.k==='abs'){
+      if(age>30000){m.used=true;continue}
+      const dir=-m.side,away=(p-m.p)*dir;
+      if(away>chase){m.used=true;continue}
+      if(S.sigAbs&&away>=st&&confirmFlow(t,dir)&&sigAllowed('abs',dir,t)){m.used=true;fireSignal('abs',dir,m.p-dir*buf,t,`${dir>0?'Selling':'Buying'} of ${fmtQ(m.q)} was absorbed at ${f(m.p)}, and price is turning ${dir>0?'up':'down'} with ${dir>0?'buyers':'sellers'} in control.`,cap)}
+    }else if(m.k==='stop'){
+      if(age>90000){m.used=true;continue}
+      const dir=-m.side,back=(m.p0-p)*m.side;
+      if(back>chase){m.used=true;continue}
+      if(S.sigStop&&back>=st&&confirmFlow(t,dir)&&sigAllowed('stop',dir,t)){m.used=true;fireSignal('stop',dir,m.p+m.side*buf,t,`A stop run pushed price ${m.side>0?'up':'down'} to ${f(m.p)}, then it fell back ${m.side>0?'below':'above'} ${f(m.p0)} where the run started.`,cap)}
+    }else if(m.k==='ice'){
+      if(age>60000){m.used=true;continue}
+      const dir=m.side,left=(dir>0?book.bids:book.asks).get(m.p)||0,d=(p-m.p)*dir;
+      if(S.sigIce&&left>0&&d>=0&&d<=3*st&&confirmFlow(t,dir)&&sigAllowed('ice',dir,t)){m.used=true;fireSignal('ice',dir,m.p-dir*buf,t,`A hidden ${dir>0?'buyer':'seller'} at ${f(m.p)} has filled ${fmtQ(m.q)} while showing only ${fmtQ(m.vis)}, and the order is still there.`,cap)}
+    }
+  }
+  if(!S.sigBreak)return;
+  const A=SG.armed;
+  if(A){
+    A.ext=A.side>0?Math.max(A.ext,p):Math.min(A.ext,p);
+    if(t-A.t0>120000||(A.lvl-p)*A.side>2*st){SG.armed=null;return}
+    if((A.ext-A.lvl)*A.side>=2*st&&(p-A.lvl)*A.side<=st&&confirmFlow(t,A.side)&&sigAllowed('brk',A.side,t)){SG.armed=null;fireSignal('brk',A.side,A.lvl-A.side*buf,t,`Price broke ${A.side>0?'above':'below'} ${f(A.lvl)} with strong ${A.side>0?'buying':'selling'}, came back to test it, and the level is holding.`,cap)}
+    return;
+  }
+  if(n<480)return;
+  const old=lpRange(n-720,n-40),fl=flow(t,5000),need=2*E.rate*5;
+  if(p>=old.hi+st&&fl.b>=need&&fl.b>=.7*fl.tot&&E.cvd>=old.ch)SG.armed={side:1,lvl:old.hi,t0:t,ext:p};
+  else if(p<=old.lo-st&&fl.s>=need&&fl.s>=.7*fl.tot&&E.cvd<=old.cl)SG.armed={side:-1,lvl:old.lo,t0:t,ext:p};
+}
+function trackSignals(x){
+  for(const s of SG.list){
+    if(s.status!=='open')continue;
+    const lost=s.side>0?x.p<=s.stop:x.p>=s.stop,won=s.side>0?x.p>=s.target:x.p<=s.target;
+    if(lost)endSignal(s,'lost',s.stop,x.t);else if(won)endSignal(s,'won',s.target,x.t);else if(x.t-s.t>1200000)endSignal(s,'expired',x.p,x.t);
+  }
+}
+function endSignal(s,status,p,t){s.status=status;s.pEnd=p;s.tEnd=t;s.rcid=E.nid-1;s.r=(p-s.entry)*s.side/s.risk;SG.dirty=true}
+
+// alerts: banner and tab title always; sound, vibration, notification and phone push when alerts are on
+const AL={ctx:null};let banT=0,ttlT=0;const baseTitle=document.title;
+function audioOn(){try{AL.ctx=AL.ctx||new(window.AudioContext||window.webkitAudioContext)();if(AL.ctx.state==='suspended')AL.ctx.resume()}catch(e){}}
+function beep(up){const c=AL.ctx;if(!c||c.state!=='running')return;const t0=c.currentTime;[0,.17].forEach((d,i)=>{const o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.value=up?(i?988:784):(i?587:784);g.gain.setValueAtTime(0,t0+d);g.gain.linearRampToValueAtTime(.25,t0+d+.02);g.gain.exponentialRampToValueAtTime(.001,t0+d+.16);o.connect(g);g.connect(c.destination);o.start(t0+d);o.stop(t0+d+.17)})}
+function flashTitle(txt){let n=0;clearInterval(ttlT);ttlT=setInterval(()=>{document.title=n%2?baseTitle:'● '+txt;if(++n>12){clearInterval(ttlT);document.title=baseTitle}},800)}
+function showBanner(s,title,body){
+  const b=$('#sigBan');b.className='sigban '+(s.side>0?'buy':'sell');
+  b.innerHTML=`<div class="bt"><b>${esc(title)}</b><span class="num">${esc(body)}</span></div><div class="bb">${s.id?`<button class="btn" data-pt="${s.id}">Paper trade</button>`:''}<button class="btn" data-go="sig">Details</button><button class="x" data-bx aria-label="Dismiss">✕</button></div>`;
+  b.hidden=false;clearTimeout(banT);banT=setTimeout(()=>{b.hidden=true},20000);
+}
+function alertSignal(s,test){
+  const buy=s.side>0,f=v=>E&&E.fp?E.fp.format(v):String(v);
+  const title=`${test?'Test · ':''}${buy?'BUY':'SELL'} ${s.sym} · ${sigName(s)}`,body=`Entry ${f(s.entry)} · Stop ${f(s.stop)} · Target ${f(s.target)}`;
+  showBanner(s,title,body);flashTitle(title);
+  if(!S.alertsOn)return;
+  if(S.alertSound)beep(buy);
+  try{navigator.vibrate&&navigator.vibrate([140,70,140])}catch(e){}
+  try{if('Notification' in window&&Notification.permission==='granted')new Notification(title,{body:body+' (paper idea)',tag:'depthline-'+s.id})}catch(e){}
+  const topic=(S.ntfyTopic||'').replace(/[^A-Za-z0-9_-]/g,'');
+  if(topic){try{fetch(`https://ntfy.sh/${topic}?title=${encodeURIComponent(title)}&tags=${buy?'chart_with_upwards_trend':'chart_with_downwards_trend'}&priority=4`,{method:'POST',body:body+'. Paper idea, not advice.'}).catch(()=>{})}catch(e){}}
+}
+function paperSignal(id){
+  const s=SG.list.find(x=>x.id===+id);if(!s)return;
+  if(s.status!=='open'){toast('That signal has already finished.');return}
+  if(!canTrade())return;const q=orderQty();if(!q)return;
+  fillP(s.side,s.side>0?book.ba:book.bb,q);
+  if(P.pos!==0)P.brackets.push({side:s.side,qty:q,stop:s.stop,target:s.target});
+  toast(`Paper ${s.side>0?'buy':'sell'} ${fmtQ(q)} · stop ${E.fp.format(s.stop)} · target ${E.fp.format(s.target)}`,5000);
+}
+function updAlertUI(){
+  const on=!!S.alertsOn,b=$('#bAlerts');b.textContent=on?'Turn off alerts':'Turn on alerts';b.classList.toggle('pri',!on);
+  const np=!('Notification' in window)?'not available here':Notification.permission==='granted'?'on':Notification.permission==='denied'?'blocked in browser settings':'not allowed yet';
+  $('#alStat').textContent=on?`Alerts on · sound ${S.alertSound?'on':'off'} · notifications ${np} · phone push ${S.ntfyTopic?'on':'off'}`:'Alerts off. Signals still show on the chart and in this list.';
+}
+function renderSignals(){
+  if(!SG.dirty)return;SG.dirty=false;
+  const L=SG.list,cnt=k=>L.filter(s=>s.status===k).length,won=cnt('won'),lost=cnt('lost'),open=cnt('open'),done=won+lost;
+  const net=L.reduce((a,s)=>a+(s.status==='open'?0:(s.r||0)),0),f=v=>E&&E.fp?E.fp.format(v):String(v);
+  $('#sigStats').innerHTML=`<div><span>Signals</span><b>${L.length}</b></div><div><span>Hit target</span><b class="up">${won}</b></div><div><span>Stopped out</span><b class="dn">${lost}</b></div><div><span>Win rate</span><b>${done?Math.round(won/done*100)+'%':'—'}</b></div><div><span>Net result</span><b class="${net>=0?'up':'dn'}">${(net>=0?'+':'−')+Math.abs(net).toFixed(1)}R</b></div><div><span>Open now</span><b>${open}</b></div>`;
+  const ST={open:'Open',won:'Hit target',lost:'Stopped out',expired:'Expired'};
+  $('#sigList').innerHTML=L.length?L.slice(0,60).map(s=>`<li class="sg ${s.side>0?'buy':'sell'}"><div class="sgh"><b class="sgb">${s.side>0?'▲ BUY':'▼ SELL'}</b><span class="sgn">${esc(sigName(s))}</span><span class="sgt num">${esc(s.sym)} · ${hms(s.t)}</span></div><div class="sgp num">Entry <b>${f(s.entry)}</b> · Stop <b>${f(s.stop)}</b> · Target <b>${f(s.target)}</b></div><div class="sgw">${esc(s.why)}</div><div class="sgf"><span class="st ${s.status}">${ST[s.status]}${s.status!=='open'?` · ${(s.r>=0?'+':'−')+Math.abs(s.r).toFixed(1)}R`:''}</span>${s.status==='open'?`<button class="btn" data-pt="${s.id}">Paper trade</button>`:''}</div></li>`).join('')
+    :'<li class="sgempty">No signals yet. One appears when a setup completes, which can take a while in a quiet market. Keep this page open.</li>';
+  $$('.cnt').forEach(c=>c.textContent=SG.unseen?String(SG.unseen):'');
 }
 
 /* ───────────── replay ───────────── */
@@ -897,7 +1092,7 @@ function needKeys(){toast('Add your free Alpaca API key and secret in Settings �
 function startFeed(fallback){
   if(feed){feed.stop();feed=null}clearTimeout(failTimer);
   book.bids.clear();book.asks.clear();book.bb=book.ba=NaN;
-  E=newEngine();resetPaper();goLive();aggCache.key=null;profCache.key=null;
+  E=newEngine();resetPaper();resetSignals();goLive();aggCache.key=null;profCache.key=null;
   HV.centerB=NaN;HV.goal=NaN;HV.off=0;HV.followY=true;FV.centerB=NaN;FV.follow=true;FV.offX=0;DV.off=0;
   $('#step').innerHTML='';
   Q.bid=Q.ask=Q.last=NaN;Q.side=1;
@@ -995,6 +1190,17 @@ function drawHeat(){
     if(P.pos!==0){const y=yP(P.avg),op=P.pos*((book.bb+book.ba)/2-P.avg)*P.mult;ctx.setLineDash([2,3]);ctx.strokeStyle='#e9eaec';ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();ctx.setLineDash([]);tag(ctx,8,y,`${P.pos>0?'LONG':'SHORT'} ${fmtQ(Math.abs(P.pos))} · ${money(op)}`,'#e9eaec','#111')}
     for(const fl of P.fills){const i=fl.cid-first;if(i<0||i>right)continue;const x=xc(i),y=yP(fl.p);ctx.fillStyle=fl.s>0?'#2fe09a':'#ff6a5e';ctx.beginPath();if(fl.s>0){ctx.moveTo(x,y-2);ctx.lineTo(x-6,y+8);ctx.lineTo(x+6,y+8)}else{ctx.moveTo(x,y+2);ctx.lineTo(x-6,y-8);ctx.lineTo(x+6,y-8)}ctx.fill()}
   }
+  // entry signals: stop/target lines while open, result marks, BUY/SELL tags
+  if(S.setups&&SG.list.length){
+    const vis=[];
+    for(const sg of SG.list){const i=sg.cid-first;if(i>right||i<0)continue;const x=xc(i);if(x<-60)continue;vis.push([sg,x])}
+    let shown=0;
+    for(const [sg,x] of vis){if(sg.status!=='open'||shown++>=3)continue;
+      for(const [lv,c,lab] of [[sg.stop,'#f0524a','STOP'],[sg.target,'#22c38e','TARGET']]){const y=yP(lv);ctx.setLineDash([5,4]);ctx.strokeStyle=c;ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(W,y);ctx.stroke();ctx.setLineDash([]);tag(ctx,W-4,y,lab+' '+E.fp.format(lv),c,lab==='TARGET'?'#052015':'#fff','right')}}
+    for(const [sg,x] of vis){if(sg.rcid===undefined)continue;const j=sg.rcid-first;if(j<0||j>right)continue;const rx=xc(j),ry=yP(sg.pEnd),c=sg.status==='won'?'#22c38e':sg.status==='lost'?'#f0524a':'#8b8f98';
+      ctx.setLineDash([2,3]);ctx.strokeStyle=c;ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(x,yP(sg.entry));ctx.lineTo(rx,ry);ctx.stroke();ctx.setLineDash([]);resMark(ctx,rx,ry,sg.status)}
+    for(const [sg,x] of vis)sigBadge(ctx,x,yP(sg.entry),sg);
+  }
   // crosshair + tooltip
   const tip=$('#tip');let showTip=false;
   if(HV.hover&&(!HV.hover.until||HV.hover.until>now())){const{x,y}=HV.hover;
@@ -1026,6 +1232,24 @@ function drawHeat(){
   ctx.font='11px '+SANS;ctx.fillStyle='#8b8f98';ctx.fillText('CVD',8,y0+20);ctx.fillText('book imbalance',W-92,y0+16);
   ctx.fillStyle='#16171a';ctx.fillRect(W,y0,AX,CH);ctx.fillStyle=lc.cvd>=0?'#5fe0aa':'#ff8077';ctx.font='600 11px '+MONO;ctx.fillText((lc.cvd>=0?'+':'')+fmtQ(lc.cvd),W+7,y0+22);
   $('#bFollow').classList.toggle('off',!HV.followY||HV.off>0);
+}
+
+function rrect(ctx,x,y,w,h,r){ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,y,w,h,r);else ctx.rect(x,y,w,h)}
+function sigBadge(ctx,x,y,s){
+  const buy=s.side>0,c=buy?'#22c38e':'#f0524a',txt=buy?'BUY':'SELL';
+  ctx.font='700 11px '+SANS;const w=ctx.measureText(txt).width+24,h=20,bx=x-w/2,by=buy?y+12:y-12-h,ay=by+h/2,ax=bx+10;
+  ctx.strokeStyle=c;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,buy?by:by+h);ctx.stroke();
+  ctx.fillStyle='rgba(0,0,0,.4)';rrect(ctx,bx+1,by+2,w,h,6);ctx.fill();
+  ctx.fillStyle=c;rrect(ctx,bx,by,w,h,6);ctx.fill();
+  ctx.fillStyle=buy?'#04150e':'#fff';ctx.beginPath();
+  if(buy){ctx.moveTo(ax,ay-5);ctx.lineTo(ax+5,ay+3);ctx.lineTo(ax-5,ay+3)}else{ctx.moveTo(ax,ay+5);ctx.lineTo(ax+5,ay-3);ctx.lineTo(ax-5,ay-3)}ctx.fill();
+  ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(txt,bx+17,ay+.5);
+  ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,5.5,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();
+}
+function resMark(ctx,x,y,st){
+  const c=st==='won'?'#22c38e':st==='lost'?'#f0524a':'#8b8f98';
+  ctx.fillStyle='#0b0e17';ctx.beginPath();ctx.arc(x,y,7.5,0,Math.PI*2);ctx.fill();ctx.strokeStyle=c;ctx.lineWidth=2;ctx.stroke();ctx.beginPath();
+  if(st==='won'){ctx.moveTo(x-3.5,y);ctx.lineTo(x-1,y+3);ctx.lineTo(x+4,y-3)}else if(st==='lost'){ctx.moveTo(x-3,y-3);ctx.lineTo(x+3,y+3);ctx.moveTo(x+3,y-3);ctx.lineTo(x-3,y+3)}else{ctx.moveTo(x-3,y);ctx.lineTo(x+3,y)}ctx.stroke();
 }
 
 /* ───────────── footprint view ───────────── */
@@ -1133,7 +1357,7 @@ function frame(ts){
   if(visible($('#footWrap')))drawFoot();
   if(visible($('#vDom')))drawDom();
   if(ts-lastTape>200){lastTape=ts;if(RP.on)tapeDirty=tapeDirty||RP.play;drawTape()}
-  if(ts-lastStats>250){lastStats=ts;drawStats()}
+  if(ts-lastStats>250){lastStats=ts;drawStats();renderSignals()}
 }
 
 /* ───────────── interaction ───────────── */
@@ -1141,14 +1365,15 @@ let tt=0;
 function toast(msg,ms){const t=$('#toast');t.textContent=msg;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),ms||3500)}
 function follow(){HV.followY=true;HV.off=0;HV.goal=NaN}
 function setView(v){
-  const foot=v==='foot';$('#heatWrap').hidden=foot;$('#footWrap').hidden=!foot;
+  const foot=v==='foot',sig=v==='sig';$('#heatWrap').hidden=foot||sig;$('#footWrap').hidden=!foot;$('#sigWrap').hidden=!sig;
   $$('.tabs button').forEach(b=>{const on=b.dataset.view===v;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});
-  $('#chips').style.display=foot?'none':'';$('#qMain').dataset.g=foot?'g-footprint':'g-heatmap';
+  $('#chips').style.display=foot||sig?'none':'';$('#qMain').dataset.g=foot?'g-footprint':sig?'g-signals':'g-heatmap';
+  if(sig){SG.unseen=0;SG.dirty=true;renderSignals();updAlertUI()}
 }
 function setMobile(m){
   if(m==='guide'){openSheet('guide');return}
   document.body.dataset.m=m;$$('.mnav button').forEach(b=>b.setAttribute('aria-current',b.dataset.m===m));
-  if(m==='heat'||m==='foot')setView(m);tapeDirty=true;
+  if(m==='heat'||m==='foot'||m==='sig')setView(m);tapeDirty=true;
 }
 function openSheet(id,sec){
   $$('.sheet').forEach(s=>s.classList.toggle('open',s.id===id));$('#scrim').classList.add('on');
@@ -1204,7 +1429,7 @@ $('#bCenter').addEventListener('click',()=>{DV.off=0});
 $('#bBuy').addEventListener('click',()=>market(1));
 $('#bSell').addEventListener('click',()=>market(-1));
 $('#bFlat').addEventListener('click',()=>{if(!P.pos){toast('Already flat');return}market(P.pos>0?-1:1,Math.abs(P.pos))});
-$('#bCancel').addEventListener('click',()=>{const n=P.orders.length;P.orders=[];toast(n?`Cancelled ${n} order${n>1?'s':''}`:'No open orders')});
+$('#bCancel').addEventListener('click',()=>{const n=P.orders.length+P.brackets.length;P.orders=[];P.brackets=[];toast(n?`Cancelled ${n} order${n>1?'s':''}`:'No open orders')});
 $('#tapeMin').value=S.tapeMin;
 $('#tapeMin').addEventListener('input',e=>{S.tapeMin=Math.max(0,parseFloat(e.target.value)||0);save();tapeDirty=true});
 $('#src').addEventListener('change',e=>{S.src=e.target.value;save();startFeed()});
@@ -1235,6 +1460,7 @@ $$('#chips .chip').forEach(c=>c.addEventListener('click',()=>{S[c.dataset.k]=!S[
 // settings sheet built from a schema
 const SET=[
   ['Stock data',[['alpacaKey','Alpaca API key ID','text'],['alpacaSecret','Alpaca secret key','pass'],['alpacaFeed','Alpaca feed','sel',[['iex','IEX (free plan)'],['sip','SIP, all exchanges ($99 plan)']]],['relayUrl','Schwab helper address','text']]],
+  ['Entry signals',[['setups','Show entry signals','bool'],['sigAbs','Wall holds (absorption)','bool'],['sigStop','Fake breakout (stop run)','bool'],['sigIce','Hidden buyer or seller (iceberg)','bool'],['sigBreak','Breakout retest','bool'],['sigRR','Target (× the risk)','range',1,4,.5],['alertSound','Alert sound','bool'],['ntfyTopic','Phone push topic (ntfy app)','text']]],
   ['Heatmap',[['contrast','Contrast','range',.3,3,.05],['bbo','Best bid and ask lines','bool']]],
   ['Trade bubbles',[['bubbles','Show bubbles','bool'],['bubbleMin','Minimum size (0 = auto)','num'],['bubbleScale','Bubble scale','range',.4,2.5,.05]]],
   ['Absorption',[['absorption','Show absorption','bool'],['absWin','Window (ms)','range',300,5000,100],['absMult','Volume needed (× normal)','range',1.5,10,.5],['absTicks','Max price progress (steps)','range',0,8,1]]],
@@ -1250,7 +1476,7 @@ function renderSettings(){
     else if(type==='range'){c=`<input type="range" id="${id}" min="${a}" max="${b}" step="${s}" value="${v}">`;o=`<output for="${id}" class="num">${v}</output>`}
     else if(type==='num')c=`<input class="inp num" type="number" id="${id}" min="0" step="any" value="${v}" style="width:100%">`;
     else if(type==='sel')c=`<select id="${id}">${a.map(([val,t])=>`<option value="${val}" ${String(val)===String(v)?'selected':''}>${t}</option>`).join('')}</select>`;
-    else if(type==='text'||type==='pass')c=`<input class="inp" type="${type==='pass'?'password':'text'}" id="${id}" autocomplete="off" spellcheck="false" placeholder="${k==='relayUrl'?defaultRelay():'paste here'}" style="width:100%">`;
+    else if(type==='text'||type==='pass')c=`<input class="inp" type="${type==='pass'?'password':'text'}" id="${id}" autocomplete="off" spellcheck="false" placeholder="${k==='relayUrl'?defaultRelay():k==='ntfyTopic'?'empty = no phone push':'paste here'}" style="width:100%">`;
     return`<div class="srow"><label for="${id}">${lab}</label>${c}${o||'<span></span>'}</div>`}).join('')).join('')
     +`<div style="display:flex;gap:8px;margin-top:24px;flex-wrap:wrap"><button class="btn" id="sReset">Reset paper account</button><button class="btn" id="sDef">Restore default settings</button></div>`;
   SET.forEach(([,rows])=>rows.forEach(([k,,type])=>{const el=$('#s_'+k);el.addEventListener(type==='range'?'input':'change',()=>{
@@ -1258,13 +1484,29 @@ function renderSettings(){
     if(type==='range'){const o=el.parentElement.querySelector('output');if(o)o.textContent=S[k]}
     save();syncChips();if(k==='fpPeriod')rebuildAgg();
     if(/^alpaca/.test(k)&&S.src==='alpaca'&&S.alpacaKey&&S.alpacaSecret){toast('Connecting to Alpaca…');startFeed()}
-    if(k==='relayUrl'&&S.src==='relay')startFeed()})}));
+    if(k==='ntfyTopic'){S.ntfyTopic=S.ntfyTopic.replace(/[^A-Za-z0-9_-]/g,'');el.value=S.ntfyTopic;save()}
+    updAlertUI();if(k==='relayUrl'&&S.src==='relay')startFeed()})}));
   // text fields are filled by property, never pasted into markup
-  for(const k of ['alpacaKey','alpacaSecret','relayUrl'])$('#s_'+k).value=S[k]||'';
+  for(const k of ['alpacaKey','alpacaSecret','relayUrl','ntfyTopic'])$('#s_'+k).value=S[k]||'';
   $('#sHelp').addEventListener('click',e=>{e.preventDefault();openSheet('guide','g-stocks')});
   $('#sReset').addEventListener('click',()=>{resetPaper();toast('Paper account reset')});
-  $('#sDef').addEventListener('click',()=>{const keep={src:S.src,sym:S.sym,steps:S.steps,alpacaKey:S.alpacaKey,alpacaSecret:S.alpacaSecret,alpacaFeed:S.alpacaFeed,relayUrl:S.relayUrl};S={...DEF,...keep};save();syncChips();renderSettings();rebuildAgg();toast('Defaults restored')});
+  $('#sDef').addEventListener('click',()=>{const keep={alertsOn:S.alertsOn,ntfyTopic:S.ntfyTopic,src:S.src,sym:S.sym,steps:S.steps,alpacaKey:S.alpacaKey,alpacaSecret:S.alpacaSecret,alpacaFeed:S.alpacaFeed,relayUrl:S.relayUrl};S={...DEF,...keep};save();syncChips();renderSettings();rebuildAgg();toast('Defaults restored')});
 }
+
+$('#bAlerts').addEventListener('click',()=>{
+  if(S.alertsOn){S.alertsOn=false;save();updAlertUI();return}
+  S.alertsOn=true;save();audioOn();
+  try{if('Notification' in window&&Notification.permission==='default'){const r=Notification.requestPermission(updAlertUI);if(r&&r.then)r.then(updAlertUI)}}catch(e){}
+  updAlertUI();toast('Alerts on. Keep this page open to receive them.');
+});
+$('#bTestAl').addEventListener('click',()=>{audioOn();const p=E&&isFinite(E.last)?E.last:100,st=E&&E.step?E.step:.01;alertSignal({id:0,type:'abs',side:1,sym:curSym||'TEST',entry:p,stop:p-4*st,target:p+8*st},true);if(!S.alertsOn)toast('Banner only: turn on alerts for sound and notifications.')});
+$('#sigHelp').addEventListener('click',e=>{e.preventDefault();openSheet('guide','g-signals')});
+document.addEventListener('click',e=>{
+  const pt=e.target.closest('[data-pt]');if(pt){paperSignal(pt.dataset.pt);return}
+  if(e.target.closest('[data-go="sig"]')){$('#sigBan').hidden=true;matchMedia('(max-width:900px)').matches?setMobile('sig'):setView('sig');return}
+  if(e.target.closest('[data-bx]'))$('#sigBan').hidden=true;
+});
+document.addEventListener('pointerdown',()=>{if(S.alertsOn)audioOn()},{once:true});
 
 /* ───────────── start ───────────── */
 renderSettings();syncChips();

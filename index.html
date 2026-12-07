@@ -105,6 +105,7 @@ select,.inp{background:var(--pan2);border:1px solid var(--line);border-radius:6p
 .zoom{position:absolute;right:74px;top:8px;display:flex;gap:4px}
 .zoom button{width:32px;height:32px;border-radius:6px;border:1px solid #2f323a;background:#16171acc;cursor:pointer;font-size:14px}
 .zoom .fol{width:auto;padding:0 10px;font-size:12px}
+.zoom select{height:32px;border-radius:6px;border:1px solid #2f323a;background:#16171aee;font-size:13px;padding:0 6px;color:var(--ink)}
 .zoom .fol.off{border-color:var(--acc);color:#ffb08a}
 .tip{position:absolute;pointer-events:none;background:#0b0d12f0;border:1px solid #33363d;border-radius:6px;padding:6px 8px;font-size:12px;line-height:1.4;white-space:nowrap;z-index:3}
 .tip b{font-weight:500;color:var(--mut)}
@@ -138,6 +139,7 @@ select,.inp{background:var(--pan2);border:1px solid var(--line);border-radius:6p
         <span><i style="background:var(--buy)"></i>buyers</span><span><i style="background:var(--sell)"></i>sellers</span>
       </div>
       <div class="zoom">
+        <select id="tf" aria-label="Timeframe" title="Timeframe: group the chart into time blocks"></select>
         <button data-z="y+" aria-label="Zoom in prices">+</button><button data-z="y-" aria-label="Zoom out prices">−</button>
         <button data-z="x+" aria-label="Stretch time" style="width:auto;padding:0 8px;font-size:12px">Time +</button><button data-z="x-" aria-label="Squeeze time" style="width:auto;padding:0 8px;font-size:12px">Time −</button>
         <button class="fol" id="bFollow">Follow</button>
@@ -338,7 +340,7 @@ select,.inp{background:var(--pan2);border:1px solid var(--line);border-radius:6p
       <ul>
         <li><b>Pick a feed.</b> For stocks, use <b>Alpaca</b> (free, easiest) or the <b>Schwab helper</b> (free real order book); both need a one-time setup, see Stocks setup below. For crypto, Kraken works from the US; Binance (global) has the busiest books but usually refuses US connections; Binance.US is the US option. <b>Simulation</b> is a built-in practice market where icebergs, absorption and stop runs happen on purpose, so you can learn the patterns first.</li>
         <li><b>Read left to right.</b> Time runs toward the right edge; the newest column is now. Price is on the right axis.</li>
-        <li><b>Move around.</b> Drag to pan. Scroll (or pinch, or the + and − buttons) to zoom prices; Shift+scroll stretches time. Double-click or press <b>Follow</b> to snap back to live.</li>
+        <li><b>Move around.</b> Drag to pan. Scroll (or pinch, or the + and − buttons) to zoom prices; Shift+scroll stretches time; the <b>timeframe</b> menu (Tick to 5m) groups bubbles into bigger blocks. Double-click or press <b>Follow</b> to snap back to live.</li>
         <li><b>Price step</b> groups prices into rows. Bigger steps show more of the book; smaller steps show more detail.</li>
         <li>Every panel has a <b>?</b> button that jumps to its section here.</li>
       </ul>
@@ -415,7 +417,7 @@ select,.inp{background:var(--pan2);border:1px solid var(--line);border-radius:6p
         <li>Combine with bubbles: big aggressive volume into a wall that does not move is the clearest absorption picture there is.</li>
       </ul>
       <h4>Settings</h4>
-      <p><b>Contrast</b> (Settings) brightens or darkens the colour scale. <b>Price step</b> (top bar) sets row size. Hover a cell (or tap on a phone) to read its exact size.</p>
+      <p><b>Timeframe</b> (top right of the heatmap): <b>Tick</b> draws every quarter-second; <b>1s</b> to <b>5m</b> group the chart into time blocks so you can see up to 12 hours. From 5s up, each block's colour is the average over the block, so orders that flash in and out fade and lasting walls stand out. <b>Contrast</b> (Settings) brightens or darkens the colour scale. <b>Price step</b> (top bar) sets row size. Hover a cell (or tap on a phone) to read its exact size.</p>
     </section>
 
     <section id="g-bubbles">
@@ -434,7 +436,7 @@ select,.inp{background:var(--pan2);border:1px solid var(--line);border-radius:6p
         <li>After a breakout, look for follow-through bubbles in the breakout direction. No follow-through often means a failed breakout.</li>
       </ul>
       <h4>Settings</h4>
-      <p><b>Minimum size</b>: 0 means automatic (roughly the biggest 30% of slices). Type a number to only show trades above it. <b>Bubble scale</b> makes every bubble bigger or smaller. When you zoom time out, nearby bubbles merge so the chart stays readable.</p>
+      <p><b>Timeframe</b> is the easiest way to read bubbles: at 15s, 30s or 1m each bubble is everything bought (green) or sold (red) in that block, so there are fewer, bigger bubbles and the heavy blocks jump out. Sizes are scaled to what is on screen. <b>Minimum size</b>: 0 means automatic (roughly the biggest 30% on screen). Type a number to only show trades above it. <b>Bubble scale</b> makes every bubble bigger or smaller. When you zoom time out, nearby bubbles merge so the chart stays readable.</p>
     </section>
 
     <section id="g-absorption">
@@ -594,7 +596,7 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const now=()=>Date.now();
 
 /* ───────────── settings ───────────── */
-const DEF={src:'alpaca',setups:true,sigAbs:true,sigStop:true,sigIce:true,sigBreak:true,sigRR:2,alertsOn:false,alertSound:true,ntfyTopic:'',sym:{},steps:{},alpacaKey:'',alpacaSecret:'',alpacaFeed:'iex',relayUrl:'',contrast:1,bbo:true,bubbles:true,bubbleMin:0,bubbleScale:1,absorption:true,absWin:1500,absMult:2.5,absTicks:2,iceberg:true,iceMult:4,stoprun:true,stopTicks:6,stopWin:800,profile:true,orders:true,fpPeriod:60,fpImb:3,tapeMin:0};
+const DEF={tf:0,src:'alpaca',setups:true,sigAbs:true,sigStop:true,sigIce:true,sigBreak:true,sigRR:2,alertsOn:false,alertSound:true,ntfyTopic:'',sym:{},steps:{},alpacaKey:'',alpacaSecret:'',alpacaFeed:'iex',relayUrl:'',contrast:1,bbo:true,bubbles:true,bubbleMin:0,bubbleScale:1,absorption:true,absWin:1500,absMult:2.5,absTicks:2,iceberg:true,iceMult:4,stoprun:true,stopTicks:6,stopWin:800,profile:true,orders:true,fpPeriod:60,fpImb:3,tapeMin:0};
 let S={...DEF};
 try{const j=JSON.parse(localStorage.getItem('depthline.v2')||'null');if(j&&typeof j==='object')S={...DEF,...j}}catch(e){}
 const save=()=>{try{localStorage.setItem('depthline.v2',JSON.stringify(S))}catch(e){}};
@@ -624,7 +626,7 @@ function decOf(x){const s=x.toFixed(10).replace(/0+$/,'');const i=s.indexOf('.')
 const R=360, COLMS=250, MAXCOL=7200, MAXTR=40000;
 const book={bids:new Map(),asks:new Map(),bb:NaN,ba:NaN};
 let E=null, curSrc='sim', curSym='', tapeDirty=true;
-function newEngine(){return{step:0,dec:2,pdec:2,fp:null,fa:null,hist:[],nid:0,trades:[],marks:[],bars:[],prof:new Map(),cvd:0,vol:0,buy:0,sell:0,acc:{bv:0,bpv:0,sv:0,spv:0},ref:0,rate:0,sideV:[],autoMin:0,ref95:0,win:[],ice:new Map(),lastAbs:{'1':0,'-1':0},lastStop:0,last:NaN,lastSide:0,imb:0}}
+function newEngine(){return{coarse:[],cacc:null,step:0,dec:2,pdec:2,fp:null,fa:null,hist:[],nid:0,trades:[],marks:[],bars:[],prof:new Map(),cvd:0,vol:0,buy:0,sell:0,acc:{bv:0,bpv:0,sv:0,spv:0},ref:0,rate:0,sideV:[],autoMin:0,ref95:0,win:[],ice:new Map(),lastAbs:{'1':0,'-1':0},lastStop:0,last:NaN,lastSide:0,imb:0}}
 const lvl=(m,p,q)=>{if(!isFinite(p))return;if(q>0)m.set(p,q);else m.delete(p)};
 const feedKey=()=>curSrc+':'+curSym;
 
@@ -657,7 +659,7 @@ function stepOptions(mid){
 function setStep(st){
   E.step=st;E.dec=decOf(st);
   E.fa=new Intl.NumberFormat('en-US',{minimumFractionDigits:E.dec,maximumFractionDigits:E.dec});
-  E.hist=[];E.marks=[];HV.centerB=NaN;HV.goal=NaN;HV.off=0;FV.centerB=NaN;goLive();rebuildAgg();
+  E.hist=[];E.coarse=[];E.cacc=null;E.marks=[];HV.centerB=NaN;HV.goal=NaN;HV.off=0;FV.centerB=NaN;goLive();rebuildAgg();
 }
 function trim(m,desc){if(m.size<=560)return;const k=[...m.keys()].sort((a,b)=>desc?b-a:a-b);for(let i=500;i<k.length;i++)m.delete(k[i])}
 
@@ -689,12 +691,22 @@ function capture(){
   const a=E.acc;
   E.hist.push({id:E.nid++,t,base,q,bb,ba,bv:a.bv,bp:a.bv?a.bpv/a.bv:0,sv:a.sv,sp:a.sv?a.spv/a.sv:0,cvd:E.cvd,imb:E.imb,lp:isFinite(E.last)?E.last:mid});
   if(E.hist.length>MAXCOL){E.hist.shift();if(RP.on)RP.idx=Math.max(0,RP.idx-1)}
+  {const k5=Math.floor(t/5000);if(E.cacc&&E.cacc.key!==k5){E.coarse.push(coarseOf(E.cacc));if(E.coarse.length>8640)E.coarse.shift();E.cacc=null}
+   if(!E.cacc)E.cacc={key:k5,cols:[]};E.cacc.cols.push(E.hist[E.hist.length-1])}
   if(a.bv>0)E.sideV.push(a.bv);if(a.sv>0)E.sideV.push(a.sv);
   if(E.sideV.length>1500)E.sideV.splice(0,E.sideV.length-1500);
   if(E.nid%8===0&&E.sideV.length>20){const s=[...E.sideV].sort((x,y)=>x-y);E.autoMin=s[Math.floor(s.length*.7)];E.ref95=s[Math.floor(s.length*.97)]||E.autoMin}
   const v=(a.bv+a.sv)*1000/COLMS;E.rn=(E.rn||0)+1;const al=Math.max(.015,1/E.rn);E.rate=E.rate*(1-al)+v*al;
   E.acc={bv:0,bpv:0,sv:0,spv:0};
   detect(t);paperBook();checkSignals(t);
+}
+
+// one 5-second column: resting size averaged over its snapshots (so short-lived orders fade), volume summed
+function coarseOf(A){
+  const cs=A.cols,L=cs[cs.length-1],q=new Float32Array(R);let bv=0,bpv=0,sv=0,spv=0,imb=0;
+  for(const c of cs){const off=c.base-L.base;for(let j=0;j<R;j++){const v=c.q[j];if(v){const k=j+off;if(k>=0&&k<R)q[k]+=v}}bv+=c.bv;bpv+=c.bp*c.bv;sv+=c.sv;spv+=c.sp*c.sv;imb+=c.imb}
+  for(let j=0;j<R;j++)q[j]/=cs.length;
+  return{key:A.key,t:L.t,base:L.base,q,bb:L.bb,ba:L.ba,lp:L.lp,cvd:L.cvd,imb:imb/cs.length,bv,bp:bv?bpv/bv:0,sv,sp:sv?spv/sv:0,id:L.id};
 }
 
 /* ───────────── detectors ───────────── */
@@ -744,7 +756,7 @@ function fillP(side,price,q){
   if(P.pos===0||Math.sign(P.pos)===side){const n=Math.abs(P.pos)+q;P.avg=(P.avg*Math.abs(P.pos)+price*q)/n;P.pos+=side*q}
   else{const c=Math.min(q,Math.abs(P.pos));P.real+=c*(price-P.avg)*Math.sign(P.pos)*P.mult;P.pos+=side*q;if(Math.abs(P.pos)<1e-9){P.pos=0;P.avg=0}else if(Math.sign(P.pos)===side)P.avg=price}
   P.pos=+P.pos.toFixed(9);if(P.pos===0)P.brackets.length=0;
-  P.fills.push({cid:E.nid-1,p:price,s:side});if(P.fills.length>300)P.fills.shift();
+  P.fills.push({cid:E.nid-1,t:now(),p:price,s:side});if(P.fills.length>300)P.fills.shift();
   toast(`${side>0?'Bought':'Sold'} ${fmtQ(q)} @ ${E.fp?E.fp.format(price):price} (paper)`);
 }
 function canTrade(){if(RP.on){toast('Paper trading runs on the live screen. Press Back to live first.');return false}if(!E||!isFinite(book.bb)){toast('Waiting for the order book…');return false}return true}
@@ -1098,7 +1110,7 @@ function startFeed(fallback){
   Q.bid=Q.ask=Q.last=NaN;Q.side=1;
   let src=fallback?'sim':S.src;
   if(src==='alpaca'&&!((S.alpacaKey||'').trim()&&(S.alpacaSecret||'').trim())){needKeys();src='sim'}
-  curSrc=src;$('#src').value=src;fillSym(src);HV.rowPx=isStock(src)?10:4;FV.rowH=18;
+  curSrc=src;$('#src').value=src;fillSym(src);HV.rowPx=isStock(src)?10:4;HV.colPx=TF_PX[S.tf||0]||2;FV.rowH=18;
   curSym=src==='sim'?'DEMO':isStock(src)?(S.sym[src]||'SPY'):$('#sym').value;P.mult=src==='sim'?50:1;
   if(src==='sim'){feed=startSim();setStatus('sim','Simulation · practice market')}
   else{setStatus('wait',`Connecting to ${FEEDS[src].name}…`);feed=src==='kraken'?startKraken(curSym):src==='alpaca'?startAlpaca(curSym):src==='relay'?startRelay(curSym):startBinance(src,curSym);const mine=feed;failTimer=setTimeout(()=>{if(feed===mine&&!mine.ok())liveFail(src,'no data after 10 s')},10000)}
@@ -1126,37 +1138,58 @@ const STEPS=[1,2,5,10,20,25,50,100,200,250,500,1000,2000,5000,10000];
 const HV={rowPx:4,colPx:2,centerB:NaN,goal:NaN,followY:true,off:0,hover:null};
 let HL=null;
 const hm=document.createElement('canvas'),hmx=hm.getContext('2d');let hmImg=null,hmBuf=null;
+const TFS=[[0,'Tick'],[1000,'1s'],[5000,'5s'],[15000,'15s'],[30000,'30s'],[60000,'1m'],[300000,'5m']];
+const TF_PX={0:2,1000:4,5000:8,15000:14,30000:18,60000:22,300000:26};
+// Columns to draw for the chosen timeframe. Tick: one per quarter-second snapshot. Otherwise snapshots are
+// grouped into time blocks: volume is summed, the heat is the block's latest snapshot (5 s averages from 5s up).
+function buildCols(ncol){
+  const tf=S.tf||0,{end,endT}=view(),D=[];let skip=HV.off;
+  if(!tf){for(let i=end-1-skip;i>=0&&D.length<ncol;i--)D.push(E.hist[i]);return D}
+  let g=null,done=false;
+  const close=()=>{if(!g)return;if(skip>0)skip--;else{const L=g.last;D.push({key:g.key,t:L.t,base:L.base,q:L.q,bb:L.bb,ba:L.ba,lp:L.lp,cvd:L.cvd,imb:g.imb/g.n,bv:g.bv,bp:g.bv?g.bpv/g.bv:0,sv:g.sv,sp:g.sv?g.spv/g.sv:0})}g=null;if(D.length>=ncol)done=true};
+  const take=c=>{if(c.t>endT)return;const key=Math.floor(c.t/tf);if(g&&g.key!==key)close();if(done)return;if(!g)g={key,last:c,bv:0,bpv:0,sv:0,spv:0,imb:0,n:0};g.bv+=c.bv;g.bpv+=c.bp*c.bv;g.sv+=c.sv;g.spv+=c.sp*c.sv;g.imb+=c.imb;g.n++};
+  if(tf<5000){for(let i=end-1;i>=0&&!done;i--)take(E.hist[i])}
+  else{const tail=E.cacc?E.cacc.cols:[];for(let i=tail.length-1;i>=0&&!done;i--)take(tail[i]);for(let i=E.coarse.length-1;i>=0&&!done;i--)take(E.coarse[i])}
+  if(!done)close();
+  return D;
+}
 function drawHeat(){
   const f=fit($('#heat'));if(!f)return;const{ctx,w,h}=f;
   ctx.fillStyle='#0b0e17';ctx.fillRect(0,0,w,h);
   const AX=66,TH=18,CH=Math.round(clamp(h*.17,56,110)),W=Math.max(10,w-AX),H=Math.max(10,h-CH-TH);
   HL={W,H,AX,TH,CH};
   if(!E||!E.step||!E.hist.length){waiting(ctx,w,h,waitText());return}
-  const st=E.step,list=E.hist,{end}=view();
-  HV.off=clamp(HV.off,0,Math.max(0,end-1));
-  const right=end-1-HV.off,lc=list[right];if(!lc)return;
-  const tgt=((lc.bb+lc.ba)/2)/st-.5;
+  const st=E.step,tf=S.tf||0,cp=HV.colPx,ncol=Math.ceil(W/cp)+1;
+  let D=buildCols(ncol);
+  while(!D.length&&HV.off>0){HV.off=Math.floor(HV.off/2);D=buildCols(ncol)}
+  if(!D.length){waiting(ctx,w,h,waitText());return}
+  const lc=D[0],tgt=((lc.bb+lc.ba)/2)/st-.5;
   if(!isFinite(HV.centerB))HV.centerB=tgt;
   if(HV.followY){if(!isFinite(HV.goal)||Math.abs(tgt-HV.centerB)*HV.rowPx>H*.28)HV.goal=tgt;HV.centerB+=(HV.goal-HV.centerB)*.25}
-  const rp=HV.rowPx,cp=HV.colPx,cB=HV.centerB,yP=p=>H/2-(p/st-.5-cB)*rp,xc=i=>W-cp*(right-i)-cp/2;
+  const rp=HV.rowPx,cB=HV.centerB,yP=p=>H/2-(p/st-.5-cB)*rp,xc=i=>W-cp*(i+.5);
+  // where an event sits: by snapshot id on Tick, by time block otherwise (-1 = not on screen)
+  const kmap=tf?new Map(D.map((d,i)=>[d.key,i])):null,id0=tf?0:D[0].id;
+  const ix=(cid,t)=>{if(!tf){const i=id0-cid;return i>=0&&i<D.length?i:-1}const i=kmap.get(Math.floor(t/tf));return i===undefined?-1:i};
   // heat image at CSS resolution
   if(!hmImg||hmImg.width!==W||hmImg.height!==H){hm.width=W;hm.height=H;hmImg=hmx.createImageData(W,H);hmBuf=new Uint32Array(hmImg.data.buffer)}
   const buf=hmBuf;buf.fill(LUT[0]);
   const ref=Math.max(E.ref,1e-12)/S.contrast,topB=Math.ceil(cB+H/2/rp)+1,nr=Math.ceil(H/rp)+3;
   const rb=new Int32Array(nr),r0=new Int32Array(nr),r1=new Int32Array(nr);let nrr=0;
   for(let r=0;r<nr;r++){const b=topB-r,yc=H/2-(b-cB)*rp,y0=Math.max(0,Math.round(yc-rp/2)),y1=Math.min(H,Math.round(yc+rp/2));if(y1<=y0)continue;rb[nrr]=b;r0[nrr]=y0;r1[nrr]=y1;nrr++}
-  const ncol=Math.ceil(W/cp)+1;
-  for(let k=0;k<ncol;k++){
-    const i=right-k;if(i<0)break;const c=list[i],q=c.q,base=c.base;
+  for(let k=0;k<D.length;k++){
+    const c=D[k],q=c.q,base=c.base;
     const x1=Math.min(W,Math.round(W-cp*k)),x0=Math.max(0,Math.round(W-cp*(k+1)));if(x1<=x0)continue;
     for(let r=0;r<nrr;r++){const j=rb[r]-base;if(j<0||j>=R)continue;const v=q[j];if(v<=0)continue;
       const col=LUT[v>=ref?255:(Math.pow(v/ref,.8)*255)|0];
       for(let y=r0[r];y<r1[r];y++){const o=y*W;for(let x=x0;x<x1;x++)buf[o+x]=col}}
   }
   hmx.putImageData(hmImg,0,0);ctx.imageSmoothingEnabled=false;ctx.drawImage(hm,0,0,W,H);
+  const filled=D.length*cp;
+  if(tf&&filled<W*.6&&!HV.off){const ex=(W-filled)/2;ctx.fillStyle='#8b8f98';ctx.font='13px '+SANS;ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText('Earlier blocks fill in while this page stays open',ex,H/2-10);ctx.fillText(`(recording since ${hms((E.coarse[0]||E.hist[0]).t).slice(0,5)})`,ex,H/2+10);ctx.textAlign='left'}
   ctx.save();ctx.beginPath();ctx.rect(0,0,W,H);ctx.clip();
   // best bid / ask
-  if(S.bbo){for(const [key,colr] of [['bb','#2fe09a'],['ba','#ff6a5e']]){ctx.beginPath();let s=false;for(let k=0;k<ncol;k++){const i=right-k;if(i<0)break;const y=yP(list[i][key]);if(!s){ctx.moveTo(W-cp*k,y);s=true}else ctx.lineTo(W-cp*k,y);ctx.lineTo(W-cp*(k+1),y)}ctx.strokeStyle=colr;ctx.lineWidth=1.25;ctx.stroke()}}
+  if(S.bbo){for(const [key,colr] of [['bb','#2fe09a'],['ba','#ff6a5e']]){ctx.beginPath();for(let k=0;k<D.length;k++){const y=yP(D[k][key]);if(!k)ctx.moveTo(W-cp*k,y);else ctx.lineTo(W-cp*k,y);ctx.lineTo(W-cp*(k+1),y)}ctx.strokeStyle=colr;ctx.lineWidth=1.25;ctx.stroke()}}
   // volume profile
   if(S.profile){
     const{prof}=aggNow(),ps=profStats(prof);
@@ -1166,49 +1199,52 @@ function drawHeat(){
       const ln=(b,c,lab,dash)=>{const y=H/2-(b-cB)*rp;if(y<0||y>H)return;ctx.setLineDash(dash);ctx.strokeStyle=c;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();ctx.setLineDash([]);tag(ctx,W-PW-4,y,lab,'#0b0e17cc',c,'right')};
       ln(ps.vah,'rgba(201,204,210,.55)','VAH',[4,4]);ln(ps.val,'rgba(201,204,210,.55)','VAL',[4,4]);ln(ps.poc,'rgba(255,79,0,.85)','POC',[])}
   }
-  // trade bubbles
+  // trade bubbles: one per side per block (neighbouring blocks merge when columns are narrow);
+  // sizes scale to what is on screen, so the biggest prints stand out at every timeframe
   if(S.bubbles){
-    const grp=Math.max(1,Math.ceil(7/cp)),minQ=(S.bubbleMin>0?S.bubbleMin:E.autoMin)*(1+(grp-1)*.4),ref95=Math.max(E.ref95,minQ,E.rate*COLMS/1000*grp*3,1e-12),maxR=Math.min(48,Math.max(14,W*.07));
-    const rad=q=>clamp(Math.sqrt(q/ref95)*13*S.bubbleScale,2.5,maxR);
-    const items=[];let gi=null,acc=null;
-    for(let i=right;i>=0&&W-cp*(right-i+1)>-60;i--){const c=list[i],g=Math.floor(c.id/grp);if(g!==gi){if(acc)items.push(acc);gi=g;acc={a:i,b:i,bv:0,bpv:0,sv:0,spv:0}}acc.b=i;acc.bv+=c.bv;acc.bpv+=c.bp*c.bv;acc.sv+=c.sv;acc.spv+=c.sp*c.sv}
+    const grp=Math.max(1,Math.ceil(7/cp)),items=[];let gi=null,acc=null;
+    D.forEach((d,i)=>{const g=Math.floor((tf?d.key:d.id)/grp);if(g!==gi){if(acc)items.push(acc);gi=g;acc={a:i,b:i,bv:0,bpv:0,sv:0,spv:0}}acc.b=i;acc.bv+=d.bv;acc.bpv+=d.bp*d.bv;acc.sv+=d.sv;acc.spv+=d.sp*d.sv});
     if(acc)items.push(acc);
+    const vols=[];for(const it of items){if(it.bv>0)vols.push(it.bv);if(it.sv>0)vols.push(it.sv)}vols.sort((a,b)=>a-b);
+    const pct=f=>vols.length?vols[Math.min(vols.length-1,Math.floor(vols.length*f))]:0;
+    const minQ=S.bubbleMin>0?S.bubbleMin:(vols.length>=12?pct(.7):0),ref95=Math.max(pct(.97),minQ,1e-12),maxR=tf?Math.max(10,Math.min(44,cp*1.5)):Math.min(48,Math.max(14,W*.07));
+    const rad=q=>clamp(Math.sqrt(q/ref95)*13*S.bubbleScale,2.5,maxR);
     for(const it of items){const x=(xc(it.a)+xc(it.b))/2;
       if(it.sv>0&&it.sv>=minQ)bubble(ctx,x,yP(it.spv/it.sv),rad(it.sv),-1);
       if(it.bv>0&&it.bv>=minQ)bubble(ctx,x,yP(it.bpv/it.bv),rad(it.bv),1)}
   }
-  // detector markers
-  const first=list[0].id;
-  for(const m of E.marks){const i=m.cid-first;if(i>right||i<0)continue;const x=xc(i);if(x<-80)continue;const y=yP(m.p);
-    if(m.k==='abs'&&S.absorption){const bull=m.side<0,c=bull?'#22c38e':'#f0524a';ctx.save();ctx.translate(x,y);ctx.rotate(Math.PI/4);ctx.fillStyle='rgba(255,210,63,.88)';ctx.fillRect(-6,-6,12,12);ctx.lineWidth=2.5;ctx.strokeStyle=c;ctx.strokeRect(-6,-6,12,12);ctx.restore();tag(ctx,x+12,y,(bull?'Bid abs ':'Ask abs ')+fmtQ(m.q),'#0b0e17d9',bull?'#7ff0c2':'#ffa59d')}
-    else if(m.k==='ice'&&S.iceberg){ctx.fillStyle='rgba(95,212,255,.25)';ctx.strokeStyle='#5fd4ff';ctx.lineWidth=2;ctx.fillRect(x-6,y-6,12,12);ctx.strokeRect(x-6,y-6,12,12);tag(ctx,x+10,y,'ICE '+fmtQ(m.q)+'/'+fmtQ(m.vis),'#0b0e17d9','#9fe6ff')}
-    else if(m.k==='stop'&&S.stoprun){const x0=xc(m.cid0-first),y0=yP(m.p0);ctx.strokeStyle='#ff4f00';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x,y);ctx.stroke();const a=Math.atan2(y-y0,x-x0);ctx.fillStyle='#ff4f00';ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-10*Math.cos(a-.45),y-10*Math.sin(a-.45));ctx.lineTo(x-10*Math.cos(a+.45),y-10*Math.sin(a+.45));ctx.fill();tag(ctx,x+8,y+(m.side>0?-12:12),'Stop run '+(m.side>0?'up':'down'),'#0b0e17d9','#ffb08a')}
+  // detector markers (text labels only on Tick, where they have room)
+  const lbl=tf?()=>{}:tag;
+  for(const m of E.marks){const i=ix(m.cid,m.t);if(i<0)continue;const x=xc(i),y=yP(m.p);
+    if(m.k==='abs'&&S.absorption){const bull=m.side<0,c=bull?'#22c38e':'#f0524a';ctx.save();ctx.translate(x,y);ctx.rotate(Math.PI/4);ctx.fillStyle='rgba(255,210,63,.88)';ctx.fillRect(-6,-6,12,12);ctx.lineWidth=2.5;ctx.strokeStyle=c;ctx.strokeRect(-6,-6,12,12);ctx.restore();lbl(ctx,x+12,y,(bull?'Bid abs ':'Ask abs ')+fmtQ(m.q),'#0b0e17d9',bull?'#7ff0c2':'#ffa59d')}
+    else if(m.k==='ice'&&S.iceberg){ctx.fillStyle='rgba(95,212,255,.25)';ctx.strokeStyle='#5fd4ff';ctx.lineWidth=2;ctx.fillRect(x-6,y-6,12,12);ctx.strokeRect(x-6,y-6,12,12);lbl(ctx,x+10,y,'ICE '+fmtQ(m.q)+'/'+fmtQ(m.vis),'#0b0e17d9','#9fe6ff')}
+    else if(m.k==='stop'&&S.stoprun){const i0=ix(m.cid0,m.t0),x0=i0<0?x-cp:xc(i0),y0=yP(m.p0);ctx.strokeStyle='#ff4f00';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x,y);ctx.stroke();const a=Math.atan2(y-y0,x-x0);ctx.fillStyle='#ff4f00';ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-10*Math.cos(a-.45),y-10*Math.sin(a-.45));ctx.lineTo(x-10*Math.cos(a+.45),y-10*Math.sin(a+.45));ctx.fill();lbl(ctx,x+8,y+(m.side>0?-12:12),'Stop run '+(m.side>0?'up':'down'),'#0b0e17d9','#ffb08a')}
   }
   // paper orders, position, fills
   if(S.orders){
     for(const o of P.orders){const y=yP(Math.floor(o.price/st+1e-9)*st+st/2),c=o.side>0?'#2fe09a':'#ff6a5e';ctx.setLineDash([6,4]);ctx.strokeStyle=c;ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();ctx.setLineDash([]);tag(ctx,8,y,`${o.side>0?'BUY':'SELL'} ${fmtQ(o.qty)} @ ${E.fp.format(o.price)}`,c,'#08110d')}
     if(P.pos!==0){const y=yP(P.avg),op=P.pos*((book.bb+book.ba)/2-P.avg)*P.mult;ctx.setLineDash([2,3]);ctx.strokeStyle='#e9eaec';ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();ctx.setLineDash([]);tag(ctx,8,y,`${P.pos>0?'LONG':'SHORT'} ${fmtQ(Math.abs(P.pos))} · ${money(op)}`,'#e9eaec','#111')}
-    for(const fl of P.fills){const i=fl.cid-first;if(i<0||i>right)continue;const x=xc(i),y=yP(fl.p);ctx.fillStyle=fl.s>0?'#2fe09a':'#ff6a5e';ctx.beginPath();if(fl.s>0){ctx.moveTo(x,y-2);ctx.lineTo(x-6,y+8);ctx.lineTo(x+6,y+8)}else{ctx.moveTo(x,y+2);ctx.lineTo(x-6,y-8);ctx.lineTo(x+6,y-8)}ctx.fill()}
+    for(const fl of P.fills){const i=ix(fl.cid,fl.t);if(i<0)continue;const x=xc(i),y=yP(fl.p);ctx.fillStyle=fl.s>0?'#2fe09a':'#ff6a5e';ctx.beginPath();if(fl.s>0){ctx.moveTo(x,y-2);ctx.lineTo(x-6,y+8);ctx.lineTo(x+6,y+8)}else{ctx.moveTo(x,y+2);ctx.lineTo(x-6,y-8);ctx.lineTo(x+6,y-8)}ctx.fill()}
   }
   // entry signals: stop/target lines while open, result marks, BUY/SELL tags
   if(S.setups&&SG.list.length){
     const vis=[];
-    for(const sg of SG.list){const i=sg.cid-first;if(i>right||i<0)continue;const x=xc(i);if(x<-60)continue;vis.push([sg,x])}
+    for(const sg of SG.list){const i=ix(sg.cid,sg.t);if(i<0)continue;vis.push([sg,xc(i)])}
     let shown=0;
     for(const [sg,x] of vis){if(sg.status!=='open'||shown++>=3)continue;
       for(const [lv,c,lab] of [[sg.stop,'#f0524a','STOP'],[sg.target,'#22c38e','TARGET']]){const y=yP(lv);ctx.setLineDash([5,4]);ctx.strokeStyle=c;ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(W,y);ctx.stroke();ctx.setLineDash([]);tag(ctx,W-4,y,lab+' '+E.fp.format(lv),c,lab==='TARGET'?'#052015':'#fff','right')}}
-    for(const [sg,x] of vis){if(sg.rcid===undefined)continue;const j=sg.rcid-first;if(j<0||j>right)continue;const rx=xc(j),ry=yP(sg.pEnd),c=sg.status==='won'?'#22c38e':sg.status==='lost'?'#f0524a':'#8b8f98';
-      ctx.setLineDash([2,3]);ctx.strokeStyle=c;ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(x,yP(sg.entry));ctx.lineTo(rx,ry);ctx.stroke();ctx.setLineDash([]);resMark(ctx,rx,ry,sg.status)}
+    for(const [sg,x] of vis){if(sg.rcid===undefined)continue;const j=ix(sg.rcid,sg.tEnd);if(j<0)continue;const rx=xc(j),ry=yP(sg.pEnd);
+      ctx.setLineDash([2,3]);ctx.strokeStyle=sg.status==='won'?'#22c38e':sg.status==='lost'?'#f0524a':'#8b8f98';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(x,yP(sg.entry));ctx.lineTo(rx,ry);ctx.stroke();ctx.setLineDash([]);resMark(ctx,rx,ry,sg.status)}
     for(const [sg,x] of vis)sigBadge(ctx,x,yP(sg.entry),sg);
   }
   // crosshair + tooltip
   const tip=$('#tip');let showTip=false;
   if(HV.hover&&(!HV.hover.until||HV.hover.until>now())){const{x,y}=HV.hover;
-    if(x>=0&&x<W&&y>=0&&y<H){const k=Math.floor((W-x)/cp),i=right-k,c=list[i];
+    if(x>=0&&x<W&&y>=0&&y<H){const c=D[Math.floor((W-x)/cp)];
       if(c){const b=Math.round(cB+(H/2-y)/rp),j=b-c.base,qv=j>=0&&j<R?c.q[j]:0;
         ctx.strokeStyle='rgba(233,234,236,.35)';ctx.setLineDash([3,3]);ctx.beginPath();ctx.moveTo(x+.5,0);ctx.lineTo(x+.5,H);ctx.moveTo(0,y+.5);ctx.lineTo(W,y+.5);ctx.stroke();ctx.setLineDash([]);
-        tip.innerHTML=`<div class="num">${hms(c.t)}</div><div><b>Price</b> <span class="num">${E.fa.format(b*st)} – ${E.fa.format((b+1)*st)}</span></div><div><b>Resting</b> <span class="num">${fmtQ(qv)}</span></div><div><b>Bought / sold</b> <span class="num">${fmtQ(c.bv)} / ${fmtQ(c.sv)}</span></div>`;
-        tip.style.left=Math.min(x+14,W-180)+'px';tip.style.top=Math.min(y+14,H-80)+'px';showTip=true}}}
+        tip.innerHTML=`<div class="num">${tf?hms(c.key*tf)+' · '+TFS.find(z=>z[0]===tf)[1]+' block':hms(c.t)}</div><div><b>Price</b> <span class="num">${E.fa.format(b*st)} – ${E.fa.format((b+1)*st)}</span></div><div><b>Resting</b> <span class="num">${fmtQ(qv)}</span></div><div><b>Bought / sold</b> <span class="num">${fmtQ(c.bv)} / ${fmtQ(c.sv)}</span></div>`;
+        tip.style.left=Math.min(x+14,W-200)+'px';tip.style.top=Math.min(y+14,H-80)+'px';showTip=true}}}
   tip.hidden=!showTip;
   ctx.restore();
   // price axis
@@ -1219,13 +1255,13 @@ function drawHeat(){
   if(isFinite(lc.lp)){const y=clamp(yP(lc.lp),9,H-9);ctx.fillStyle='#ff4f00';ctx.fillRect(W+1,y-9,AX-1,18);ctx.fillStyle='#fff';ctx.font='600 11px '+MONO;ctx.fillText(E.fp.format(lc.lp),W+5,y+.5)}
   // time axis
   ctx.fillStyle='#16171a';ctx.fillRect(0,H,W,TH);ctx.fillStyle='#8b8f98';ctx.font='10px '+MONO;ctx.textAlign='center';
-  const every=Math.max(1,Math.ceil(110/cp/4)*4);
-  for(let k=0;k<ncol;k++){const i=right-k;if(i<0)break;const c=list[i];if(c.id%every)continue;const x=xc(i);if(x<30||x>W-30)continue;ctx.fillRect(x,H,1,3);ctx.fillText(hms(c.t),x,H+TH/2+1)}
+  const every=tf?Math.max(1,Math.ceil(110/cp)):Math.max(1,Math.ceil(110/cp/4)*4),short=tf>=60000;
+  for(let k=0;k<D.length;k++){const c=D[k];if((tf?c.key:c.id)%every)continue;const x=xc(k);if(x<30||x>W-30)continue;ctx.fillRect(x,H,1,3);const lab=hms(tf?c.key*tf:c.t);ctx.fillText(short?lab.slice(0,5):lab,x,H+TH/2+1)}
   ctx.textAlign='left';
   // CVD pane with imbalance strip
   const y0=H+TH;ctx.fillStyle='#0d1018';ctx.fillRect(0,y0,W,CH);
   let mn=Infinity,mx=-Infinity;const pts=[];
-  for(let k=0;k<ncol;k++){const i=right-k;if(i<0)break;const c=list[i];const x0=W-cp*(k+1);const a=Math.min(1,Math.abs(c.imb)*1.3);ctx.fillStyle=c.imb>=0?`rgba(34,195,142,${a})`:`rgba(240,82,74,${a})`;ctx.fillRect(x0,y0,cp+.6,6);pts.push([xc(i),c.cvd]);if(c.cvd<mn)mn=c.cvd;if(c.cvd>mx)mx=c.cvd}
+  for(let k=0;k<D.length;k++){const c=D[k],x0=W-cp*(k+1),a=Math.min(1,Math.abs(c.imb)*1.3);ctx.fillStyle=c.imb>=0?`rgba(34,195,142,${a})`:`rgba(240,82,74,${a})`;ctx.fillRect(x0,y0,cp+.6,6);pts.push([xc(k),c.cvd]);if(c.cvd<mn)mn=c.cvd;if(c.cvd>mx)mx=c.cvd}
   if(pts.length>1){const top=y0+14,bot=y0+CH-6,span=mx-mn||1,yC=v=>bot-(v-mn)/span*(bot-top);
     if(mn<0&&mx>0){ctx.strokeStyle='#2a2c31';ctx.beginPath();ctx.moveTo(0,yC(0));ctx.lineTo(W,yC(0));ctx.stroke()}
     ctx.beginPath();pts.forEach(([x,v],j)=>j?ctx.lineTo(x,yC(v)):ctx.moveTo(x,yC(v)));ctx.strokeStyle='#ffb380';ctx.lineWidth=1.5;ctx.stroke()}
@@ -1403,6 +1439,8 @@ function closeSheets(){$$('.sheet').forEach(s=>s.classList.remove('open'));$('#s
     else{const old=HV.rowPx;HV.rowPx=clamp(old*(e.deltaY>0?.87:1.15),1,24);if(!HV.followY&&HL){const dy=HL.H/2-e.offsetY;HV.centerB+=dy/old-dy/HV.rowPx}}},{passive:false});
   $$('.zoom [data-z]').forEach(b=>b.addEventListener('click',()=>{const z=b.dataset.z;if(z==='y+')HV.rowPx=clamp(HV.rowPx*1.3,1,24);if(z==='y-')HV.rowPx=clamp(HV.rowPx/1.3,1,24);if(z==='x+')HV.colPx=clamp(HV.colPx+1,1,10);if(z==='x-')HV.colPx=clamp(HV.colPx-1,1,10)}));
   $('#bFollow').addEventListener('click',follow);
+  $('#tf').innerHTML=TFS.map(([v,l])=>`<option value="${v}">${l}</option>`).join('');$('#tf').value=String(S.tf||0);
+  $('#tf').addEventListener('change',e=>{S.tf=+e.target.value;save();HV.colPx=TF_PX[S.tf]||2;HV.off=0;toast(S.tf?`${TFS.find(z=>z[0]===S.tf)[1]} blocks: each bubble is everything traded in one block`:'Tick: every quarter-second')});
 }
 // footprint pointer handling
 {

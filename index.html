@@ -173,6 +173,8 @@ select,.inp{background:var(--pan2);border:1px solid var(--line);border-radius:6p
 .st.won{background:#123b2d;color:#9ff0cf}.st.lost{background:#3f1714;color:#ffb3ac}.st.open{background:#3a2a10;color:#ffd28a}
 .sgempty{color:var(--mut);padding:20px 4px;list-style:none}
 .signote{font-size:12px;color:var(--mut);margin-top:14px}
+.sech{font-size:14px;margin:18px 0 6px;color:var(--acc)}
+.sigtop+.sech{margin-top:4px}
 .signote a{color:#ffb08a}
 .cnt{display:inline-block;min-width:16px;padding:0 4px;margin-left:5px;border-radius:8px;background:var(--acc);color:#fff;font:600 10px/16px Geist,system-ui,sans-serif;font-style:normal;text-align:center;vertical-align:1px}
 .cnt:empty{display:none}
@@ -190,7 +192,13 @@ select,.inp{background:var(--pan2);border:1px solid var(--line);border-radius:6p
         <button class="btn pri" id="bAlerts">Turn on alerts</button>
         <button class="btn" id="bTestAl">Test alert</button>
       </div>
+      <h3 class="sech">Market scanner · big moves</h3>
+      <p class="signote" id="scanWatch" style="margin:0 0 10px"></p>
+      <div class="sigstats num" id="scanStats"></div>
+      <ul class="siglist" id="scanList"></ul>
+      <h3 class="sech">This chart · order-flow signals</h3>
       <div class="sigstats num" id="sigStats"></div>
+      <p class="signote" id="sigWatch" style="margin:-2px 0 12px"></p>
       <ul class="siglist" id="sigList"></ul>
       <p class="signote">Each signal is scored automatically: a win if price reaches its target before its stop, expired after 20 minutes. Signals are rules of thumb for paper trading, not advice, and they are often wrong. <a href="#g-signals" id="sigHelp">How the signals work</a></p>
     </div>
@@ -331,7 +339,7 @@ select,.inp{background:var(--pan2);border:1px solid var(--line);border-radius:6p
 <aside class="sheet" id="guide" aria-label="Guide" role="dialog">
   <div class="sh"><h2>How to use Depthline</h2><button class="x" data-close aria-label="Close guide">✕</button></div>
   <nav class="gnav">
-    <a href="#g-start">Quick start</a><a href="#g-stocks">Stocks setup</a><a href="#g-signals">Entry signals</a><a href="#g-heatmap">Heatmap</a><a href="#g-bubbles">Bubbles</a><a href="#g-absorption">Absorption</a><a href="#g-iceberg">Icebergs</a><a href="#g-stoprun">Stop runs</a><a href="#g-profile">Volume profile</a><a href="#g-cvd">CVD &amp; imbalance</a><a href="#g-footprint">Footprint</a><a href="#g-dom">DOM &amp; paper trading</a><a href="#g-tape">Time &amp; sales</a><a href="#g-replay">Replay</a><a href="#g-site">Your website</a>
+    <a href="#g-start">Quick start</a><a href="#g-stocks">Stocks setup</a><a href="#g-scanner">Market scanner</a><a href="#g-signals">Entry signals</a><a href="#g-heatmap">Heatmap</a><a href="#g-bubbles">Bubbles</a><a href="#g-absorption">Absorption</a><a href="#g-iceberg">Icebergs</a><a href="#g-stoprun">Stop runs</a><a href="#g-profile">Volume profile</a><a href="#g-cvd">CVD &amp; imbalance</a><a href="#g-footprint">Footprint</a><a href="#g-dom">DOM &amp; paper trading</a><a href="#g-tape">Time &amp; sales</a><a href="#g-replay">Replay</a><a href="#g-site">Your website</a>
   </nav>
   <div class="sb" id="gbody">
     <section id="g-start">
@@ -376,6 +384,25 @@ select,.inp{background:var(--pan2);border:1px solid var(--line);border-radius:6p
       <p>Regular US trading runs 9:30 am to 4:00 pm Eastern, Monday to Friday. Outside those hours the screen connects and then waits for data.</p>
     </section>
 
+    <section id="g-scanner">
+      <h3>Market scanner: big moves across many stocks</h3>
+      <p>On the Alpaca feed, Depthline also watches a list of stocks (29 popular ones to start, editable in Settings → Market scanner) on 1-minute bars, looking for moves that can run, not quick scalps. Each one appears in the <b>Signals</b> tab under Market scanner, with its own scoreboard, and triggers an alert. Tap <b>Open chart</b> to load that stock.</p>
+      <h4>What it looks for</h4>
+      <ul>
+        <li><b>New high (or low) of day on volume:</b> a 1-minute bar closes above the day's high (below the low), near the top (bottom) of its range, on at least 3× that stock's normal 1-minute volume.</li>
+        <li><b>Reclaimed (or lost) VWAP on volume:</b> after three bars below VWAP, a bar closes back above it on a volume surge, or the reverse. VWAP is the day's volume-weighted average price, the level big traders benchmark against.</li>
+        <li><b>Volume spike:</b> a single bar moves 0.6% or more on 2.5× the volume surge setting (7.5× normal by default).</li>
+      </ul>
+      <h4>Stops and targets</h4>
+      <p>The stop goes just past the signal bar's low (high for shorts). The target is 3× the risk and at least a 0.5% move, both adjustable. A signal is scored as a win if a later bar reaches the target before the stop, and expires after two hours.</p>
+      <h4>Limits</h4>
+      <ul>
+        <li>Alpaca's free plan allows about 30 symbols at a time and only sees IEX trading, so volume numbers are IEX's share. "Normal volume" is measured the same way, so the comparison still works. <b>Scan all US stocks</b> needs the paid plan; if Alpaca refuses a subscription, the scanner steps down on its own.</li>
+        <li>Each stock needs 5 minutes of bars after you open the page before it can signal, and the page must stay open.</li>
+        <li>These are momentum rules of thumb. Breakouts fail often; judge them by the scoreboard over many signals.</li>
+      </ul>
+    </section>
+
     <section id="g-signals">
       <h3>Entry signals and alerts</h3>
       <p>Depthline watches for four setups and marks each one on the heatmap with a green <b>BUY</b> tag (arrow up) or a red <b>SELL</b> tag (arrow down) at the entry price. While a signal is open, a red dashed <b>STOP</b> line shows where the idea is wrong and a green dashed <b>TARGET</b> line shows where to take profit. When it finishes, a small circle marks the spot: a tick if it hit the target, a cross if it was stopped out, a dash if it expired after 20 minutes.</p>
@@ -386,7 +413,7 @@ select,.inp{background:var(--pan2);border:1px solid var(--line);border-radius:6p
         <li><b>Hidden buyer / hidden seller:</b> an iceberg keeps refilling, price sits just above it (below it for a seller), and buyers (sellers) are stepping in. The stop goes just past the iceberg.</li>
         <li><b>Breakout retest:</b> price broke the last few minutes' high with strong buying and CVD agreeing, pulled back to the broken level, and the level held. The stop goes back below the level. The breakdown version is the mirror image.</li>
       </ul>
-      <p>The target is 2× the risk by default; change it in Settings → Entry signals. There is a pause between signals so they don't pile up.</p>
+      <p><b>Signal size</b> (Settings → Entry signals): <b>Big moves</b>, the default, sizes the stop from the last 5 minutes of price action and aims for at least 3× the risk and at least a 0.3% move. <b>Quick scalps</b> uses the last minute and the Target setting. There is a pause between signals so they don't pile up.</p>
       <h4>The scoreboard</h4>
       <p>The <b>Signals</b> tab lists every signal with its entry, stop, target and the reason it fired, and scores it automatically. Results are in <b>R</b>: 1R is the amount risked on one trade, so a win at a 2× target is +2R and a loss is −1R. With a 2× target, a signal needs to win more than one time in three to come out ahead. Judge it over many signals, not a handful.</p>
       <p><b>Paper trade</b> on a signal buys or sells your order size and attaches its stop and target automatically.</p>
@@ -442,7 +469,7 @@ select,.inp{background:var(--pan2);border:1px solid var(--line);border-radius:6p
     <section id="g-absorption">
       <h3>Absorption</h3>
       <h4>What it shows</h4>
-      <p>A burst of aggressive volume on one side that fails to move price. Depthline flags it when, inside the window, one side does at least 65% of the volume, total volume is several times normal, and the aggressor's prints stay within a few price steps.</p>
+      <p>A burst of aggressive volume on one side that fails to move price. Depthline flags it when, inside the window, one side does at least 65% of the volume, total volume is several times normal, and the aggressor's prints stay within a few ticks (1 cent each on most stocks).</p>
       <ul>
         <li><b>Green-edged diamond, "Bid abs"</b>: sellers hammered the bid, buyers soaked it up. Possible support.</li>
         <li><b>Red-edged diamond, "Ask abs"</b>: buyers lifted the offer, sellers soaked it up. Possible resistance.</li>
@@ -454,7 +481,7 @@ select,.inp{background:var(--pan2);border:1px solid var(--line);border-radius:6p
         <li>Absorption at a wall, an iceberg, the session high/low or the value area edge is worth more than absorption in the middle of nowhere.</li>
       </ul>
       <h4>Settings</h4>
-      <p><b>Window</b>: how long the burst can last (shorter = faster, sharper events). <b>Volume needed</b>: multiple of normal volume for that window. <b>Max price progress</b>: how many price steps the aggressor may push and still count as absorbed.</p>
+      <p><b>Window</b>: how long the burst can last (shorter = faster, sharper events). <b>Volume needed</b>: multiple of normal volume for that window. <b>Max price progress</b>: how many ticks the aggressor may push and still count as absorbed.</p>
     </section>
 
     <section id="g-iceberg">
@@ -480,7 +507,7 @@ select,.inp{background:var(--pan2);border:1px solid var(--line);border-radius:6p
         <li><b>Momentum</b>: a sweep followed by more same-colour bubbles and pulled liquidity ahead of price. Do not fade those.</li>
       </ul>
       <h4>Settings</h4>
-      <p><b>Min sweep</b>: price steps the sweep must cover. <b>Window</b>: time allowed.</p>
+      <p><b>Min sweep</b>: ticks (smallest price moves, 1 cent on most stocks) the sweep must cover. <b>Window</b>: time allowed.</p>
     </section>
 
     <section id="g-profile">
@@ -596,7 +623,7 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const now=()=>Date.now();
 
 /* ───────────── settings ───────────── */
-const DEF={tf:0,src:'alpaca',setups:true,sigAbs:true,sigStop:true,sigIce:true,sigBreak:true,sigRR:2,alertsOn:false,alertSound:true,ntfyTopic:'',sym:{},steps:{},alpacaKey:'',alpacaSecret:'',alpacaFeed:'iex',relayUrl:'',contrast:1,bbo:true,bubbles:true,bubbleMin:0,bubbleScale:1,absorption:true,absWin:1500,absMult:2.5,absTicks:2,iceberg:true,iceMult:4,stoprun:true,stopTicks:6,stopWin:800,profile:true,orders:true,fpPeriod:60,fpImb:3,tapeMin:0};
+const DEF={sigSize:'big',scanOn:true,scanAll:false,scanList:'',scanRV:3,scanRR:3,scanMinMove:.5,tf:0,src:'alpaca',setups:true,sigAbs:true,sigStop:true,sigIce:true,sigBreak:true,sigRR:2,alertsOn:false,alertSound:true,ntfyTopic:'',sym:{},steps:{},alpacaKey:'',alpacaSecret:'',alpacaFeed:'iex',relayUrl:'',contrast:1,bbo:true,bubbles:true,bubbleMin:0,bubbleScale:1,absorption:true,absWin:1500,absMult:2.5,absTicks:2,iceberg:true,iceMult:4,stoprun:true,stopTicks:6,stopWin:800,profile:true,orders:true,fpPeriod:60,fpImb:3,tapeMin:0};
 let S={...DEF};
 try{const j=JSON.parse(localStorage.getItem('depthline.v2')||'null');if(j&&typeof j==='object')S={...DEF,...j}}catch(e){}
 const save=()=>{try{localStorage.setItem('depthline.v2',JSON.stringify(S))}catch(e){}};
@@ -679,7 +706,7 @@ function capture(){
     E.fp=new Intl.NumberFormat('en-US',{minimumFractionDigits:E.pdec,maximumFractionDigits:E.pdec});
     $('#step').innerHTML=opts.map(o=>`<option value="${o}">${o}</option>`).join('');$('#step').value=String(st);
     $('#qty').value=curSrc==='sim'?1:isStock(curSrc)?100:niceStep(1000/mid);
-    setStep(st);
+    E.unit=opts[0];E.t0=now();setStep(st);
   }
   const st=E.step,base=Math.floor(mid/st)-(R>>1),q=new Float32Array(R),lo=base*st,hi=(base+R)*st,far=R*st*2,half=R>>1;
   let bn=0,an=0;
@@ -712,7 +739,7 @@ function coarseOf(A){
 /* ───────────── detectors ───────────── */
 function addMark(m){m.cid=E.nid-1;E.marks.push(m);if(E.marks.length>600)E.marks.shift()}
 function detect(t){
-  const st=E.step,keep=Math.max(S.absWin,S.stopWin);
+  const st=E.unit||E.step,keep=Math.max(S.absWin,S.stopWin);
   let k=0;while(k<E.win.length&&E.win[k].t<t-keep)k++;if(k)E.win.splice(0,k);
   if(E.hist.length<80||!E.rate)return;
   const W=S.absWin;
@@ -798,19 +825,20 @@ function sigAllowed(type,side,t){
   return!SG.list.some(s=>s.status==='open'&&s.type===type&&s.side===side);
 }
 function fireSignal(type,side,stopLvl,t,why,cap){
-  const st=E.step,entry=E.last,dp=Math.max(E.pdec,decOf(st)),r=v=>+v.toFixed(dp);
+  const st=E.unit||E.step,entry=E.last,dp=Math.max(E.pdec,decOf(st)),r=v=>+v.toFixed(dp);
   let risk=Math.abs(entry-stopLvl);if(!(risk>=2*st))risk=2*st;
   // stop on the price grid, rounded away from the entry; skip ideas whose stop would be too wide
   const stop=r(side>0?Math.floor((entry-risk)/st+1e-9)*st:Math.ceil((entry+risk)/st-1e-9)*st);risk=Math.abs(entry-stop);
   if(risk>cap)return;
-  const s={id:SG.nid++,type,side,entry,stop,target:r(Math.round((entry+side*risk*S.sigRR)/st)*st),t,cid:E.nid-1,status:'open',why,sym:curSym,risk};
+  const big=S.sigSize!=='scalp',dist=big?Math.max(risk*Math.max(S.sigRR,3),entry*.003):risk*S.sigRR;
+  const s={id:SG.nid++,type,side,entry,stop,target:r(Math.round((entry+side*dist)/st)*st),t,cid:E.nid-1,status:'open',why,sym:curSym,risk};
   SG.list.unshift(s);if(SG.list.length>200)SG.list.pop();
   SG.last[type]=t;SG.lastAny=t;SG.unseen++;SG.dirty=true;
   alertSignal(s);
 }
 function checkSignals(t){
   if(!S.setups||!E||!E.step||!E.fp||E.hist.length<240||!E.rate||!isFinite(E.last))return;
-  const st=E.step,n=E.hist.length,rg=lpRange(n-240,n),buf=Math.max(2*st,(rg.hi-rg.lo)*.2),p=E.last,f=v=>E.fp.format(v);
+  const big=S.sigSize!=='scalp',st=E.unit||E.step,n=E.hist.length,rg=lpRange(n-(big?1200:240),n),buf=Math.max(2*st,(rg.hi-rg.lo)*(big?.35:.2)),p=E.last,f=v=>E.fp.format(v);
   const chase=Math.max(4*st,buf),cap=Math.max(10*st,3*buf);  // don't chase a move that already left; don't take very wide stops
   for(const m of E.marks){
     if(m.used)continue;const age=t-m.t;
@@ -859,11 +887,11 @@ function beep(up){const c=AL.ctx;if(!c||c.state!=='running')return;const t0=c.cu
 function flashTitle(txt){let n=0;clearInterval(ttlT);ttlT=setInterval(()=>{document.title=n%2?baseTitle:'● '+txt;if(++n>12){clearInterval(ttlT);document.title=baseTitle}},800)}
 function showBanner(s,title,body){
   const b=$('#sigBan');b.className='sigban '+(s.side>0?'buy':'sell');
-  b.innerHTML=`<div class="bt"><b>${esc(title)}</b><span class="num">${esc(body)}</span></div><div class="bb">${s.id?`<button class="btn" data-pt="${s.id}">Paper trade</button>`:''}<button class="btn" data-go="sig">Details</button><button class="x" data-bx aria-label="Dismiss">✕</button></div>`;
+  b.innerHTML=`<div class="bt"><b>${esc(title)}</b><span class="num">${esc(body)}</span></div><div class="bb">${s.kind==='scan'?`<button class="btn" data-open="${esc(s.sym)}">Open chart</button>`:s.id?`<button class="btn" data-pt="${s.id}">Paper trade</button>`:''}<button class="btn" data-go="sig">Details</button><button class="x" data-bx aria-label="Dismiss">✕</button></div>`;
   b.hidden=false;clearTimeout(banT);banT=setTimeout(()=>{b.hidden=true},20000);
 }
 function alertSignal(s,test){
-  const buy=s.side>0,f=v=>E&&E.fp?E.fp.format(v):String(v);
+  const buy=s.side>0,f=v=>s.kind==='scan'?px(v):E&&E.fp?E.fp.format(v):String(v);
   const title=`${test?'Test · ':''}${buy?'BUY':'SELL'} ${s.sym} · ${sigName(s)}`,body=`Entry ${f(s.entry)} · Stop ${f(s.stop)} · Target ${f(s.target)}`;
   showBanner(s,title,body);flashTitle(title);
   if(!S.alertsOn)return;
@@ -886,7 +914,27 @@ function updAlertUI(){
   const np=!('Notification' in window)?'not available here':Notification.permission==='granted'?'on':Notification.permission==='denied'?'blocked in browser settings':'not allowed yet';
   $('#alStat').textContent=on?`Alerts on · sound ${S.alertSound?'on':'off'} · notifications ${np} · phone push ${S.ntfyTopic?'on':'off'}`:'Alerts off. Signals still show on the chart and in this list.';
 }
+function updWatch(){
+  const el=document.getElementById('sigWatch');if(!el||el.offsetParent===null)return;
+  if(!E||!E.step||!E.t0){el.textContent='Waiting for market data before watching for signals.';return}
+  const c=k=>E.marks.filter(m=>m.k===k).length,mins=Math.floor((now()-E.t0)/60000);
+  const warm=E.hist.length<240?' Warming up: signals start after the first minute.':'';
+  el.textContent=`Watching ${curSym} for ${mins} min · ${fmtQ(E.trades.length)} trades seen · building blocks so far: ${c('abs')} absorption, ${c('ice')} iceberg, ${c('stop')} stop run${SG.armed?' · a breakout is setting up':''}. A signal fires when one of these is confirmed by price.${warm}`;
+}
+function statsHTML(L){
+  const cnt=k=>L.filter(s=>s.status===k).length,won=cnt('won'),lost=cnt('lost'),open=cnt('open'),done=won+lost,net=L.reduce((a,s)=>a+(s.status==='open'?0:(s.r||0)),0);
+  return`<div><span>Signals</span><b>${L.length}</b></div><div><span>Hit target</span><b class="up">${won}</b></div><div><span>Stopped out</span><b class="dn">${lost}</b></div><div><span>Win rate</span><b>${done?Math.round(won/done*100)+'%':'—'}</b></div><div><span>Net result</span><b class="${net>=0?'up':'dn'}">${(net>=0?'+':'−')+Math.abs(net).toFixed(1)}R</b></div><div><span>Open now</span><b>${open}</b></div>`;
+}
+function renderScan(){
+  if(!SC.dirty)return;SC.dirty=false;
+  const ST={open:'Open',won:'Hit target',lost:'Stopped out',expired:'Expired'},L=SC.list;
+  $('#scanStats').innerHTML=statsHTML(L);
+  $('#scanList').innerHTML=L.length?L.slice(0,60).map(s=>`<li class="sg ${s.side>0?'buy':'sell'}"><div class="sgh"><b class="sgb">${s.side>0?'▲ BUY':'▼ SELL'} ${esc(s.sym)}</b><span class="sgn">${esc(sigName(s))}</span><span class="sgt num">${hms(s.t)}</span></div><div class="sgp num">Entry <b>${px(s.entry)}</b> · Stop <b>${px(s.stop)}</b> · Target <b>${px(s.target)}</b> (${((s.target-s.entry)/s.entry*100*s.side).toFixed(1)}%)</div><div class="sgw">${esc(s.why)}</div><div class="sgf"><span class="st ${s.status}">${ST[s.status]}${s.status!=='open'?` · ${(s.r>=0?'+':'−')+Math.abs(s.r).toFixed(1)}R`:''}</span><button class="btn" data-open="${esc(s.sym)}">Open chart</button></div></li>`).join('')
+    :'<li class="sgempty">No big-move signals yet. They appear when a scanned stock breaks to a new high or low of the day, crosses VWAP, or spikes, on a volume surge.</li>';
+  $$('.cnt').forEach(c=>c.textContent=SG.unseen+SC.unseen?String(SG.unseen+SC.unseen):'');
+}
 function renderSignals(){
+  renderScan();
   if(!SG.dirty)return;SG.dirty=false;
   const L=SG.list,cnt=k=>L.filter(s=>s.status===k).length,won=cnt('won'),lost=cnt('lost'),open=cnt('open'),done=won+lost;
   const net=L.reduce((a,s)=>a+(s.status==='open'?0:(s.r||0)),0),f=v=>E&&E.fp?E.fp.format(v):String(v);
@@ -894,7 +942,71 @@ function renderSignals(){
   const ST={open:'Open',won:'Hit target',lost:'Stopped out',expired:'Expired'};
   $('#sigList').innerHTML=L.length?L.slice(0,60).map(s=>`<li class="sg ${s.side>0?'buy':'sell'}"><div class="sgh"><b class="sgb">${s.side>0?'▲ BUY':'▼ SELL'}</b><span class="sgn">${esc(sigName(s))}</span><span class="sgt num">${esc(s.sym)} · ${hms(s.t)}</span></div><div class="sgp num">Entry <b>${f(s.entry)}</b> · Stop <b>${f(s.stop)}</b> · Target <b>${f(s.target)}</b></div><div class="sgw">${esc(s.why)}</div><div class="sgf"><span class="st ${s.status}">${ST[s.status]}${s.status!=='open'?` · ${(s.r>=0?'+':'−')+Math.abs(s.r).toFixed(1)}R`:''}</span>${s.status==='open'?`<button class="btn" data-pt="${s.id}">Paper trade</button>`:''}</div></li>`).join('')
     :'<li class="sgempty">No signals yet. One appears when a setup completes, which can take a while in a quiet market. Keep this page open.</li>';
-  $$('.cnt').forEach(c=>c.textContent=SG.unseen?String(SG.unseen):'');
+  $$('.cnt').forEach(c=>c.textContent=SG.unseen+SC.unseen?String(SG.unseen+SC.unseen):'');
+}
+
+/* ───────────── market scanner (Alpaca 1-minute bars) ───────────── */
+const SCAN_DEF='SPY,QQQ,IWM,AAPL,MSFT,NVDA,TSLA,AMD,META,AMZN,GOOGL,NFLX,AVGO,PLTR,COIN,MSTR,SMCI,MU,INTC,BA,JPM,XOM,UBER,SHOP,SOFI,HOOD,ARM,MARA,RIVN';
+const SC={map:new Map(),list:[],nid:1,dirty:true,unseen:0,level:2,bars:0,lastAny:0};
+Object.assign(SIG_NAME,{hod:['New high of day on volume','New low of day on volume'],vwap:['Reclaimed VWAP on volume','Lost VWAP on volume'],spike:['Volume spike up','Volume spike down']});
+const scanSyms=()=>(S.scanList||SCAN_DEF).toUpperCase().split(/[\s,]+/).map(x=>x.replace(/[^A-Z0-9.\-]/g,'')).filter(Boolean).slice(0,300);
+const px=v=>(+v).toFixed(v<1?4:2);
+function scanState(sym){let st=SC.map.get(sym);if(!st){st={bars:[],day:null,ref:null,last:{},any:0};SC.map.set(sym,st)}return st}
+function scanDaily(sym,d){scanState(sym).day=d}
+function scanBar(sym,b){
+  const st=scanState(sym);SC.bars++;
+  const lb=st.bars[st.bars.length-1];if(lb&&b.t-lb.t>4*3600e3){st.bars=[];st.ref=null}   // new session
+  trackScan(sym,b);
+  if(st.bars.length>=5&&st.ref&&S.scanOn)evalScan(sym,st,b,st.ref);
+  st.bars.push(b);if(st.bars.length>40)st.bars.shift();
+  const d=st.day,r=st.ref;   // session levels including this bar, for the next one
+  st.ref={hi:Math.max(d?d.h:-Infinity,r?r.hi:-Infinity,b.h),lo:Math.min(d?d.l:Infinity,r?r.lo:Infinity,b.l),vw:d&&d.vw>0?d.vw:null};
+}
+function evalScan(sym,st,b,ref){
+  const prev=st.bars,look=prev.slice(-20),avgV=look.reduce((a,x)=>a+x.v,0)/look.length,rv=avgV>0?b.v/avgV:0;
+  if(rv<S.scanRV*.8)return;
+  const atrB=prev.slice(-14),atr=Math.max(atrB.reduce((a,x)=>a+(x.h-x.l),0)/atrB.length,b.c*.0005),rng=b.h-b.l,pos=rng>0?(b.c-b.l)/rng:.5,v=rv.toFixed(1),c=[];
+  if(rv>=S.scanRV&&b.c>ref.hi&&pos>=.6)c.push(['hod',1,b.l-.1*atr,`Closed at a new high of the day on ${v}× its normal 1-minute volume.`]);
+  if(rv>=S.scanRV&&b.c<ref.lo&&pos<=.4)c.push(['hod',-1,b.h+.1*atr,`Closed at a new low of the day on ${v}× its normal 1-minute volume.`]);
+  if(ref.vw){const p3=prev.slice(-3);
+    if(p3.every(x=>x.c<ref.vw)&&b.c>ref.vw&&pos>=.6)c.push(['vwap',1,Math.min(b.l,ref.vw)-.1*atr,`Moved back above VWAP (${px(ref.vw)}) on ${v}× normal volume after trading below it.`]);
+    if(p3.every(x=>x.c>ref.vw)&&b.c<ref.vw&&pos<=.4)c.push(['vwap',-1,Math.max(b.h,ref.vw)+.1*atr,`Fell below VWAP (${px(ref.vw)}) on ${v}× normal volume after holding above it.`])}
+  const mv=(b.c-b.o)/b.o;
+  if(rv>=S.scanRV*2.5&&Math.abs(mv)>=.006){const d=mv>0?1:-1;c.push(['spike',d,d>0?b.l:b.h,`One-minute bar moved ${(mv*100).toFixed(1)}% on ${v}× normal volume.`])}
+  for(const [type,side,stop,why] of c){
+    if(b.t-st.any<5*60e3||b.t-(st.last[type+side]||0)<15*60e3)continue;
+    if(SC.list.some(x=>x.sym===sym&&x.status==='open'))continue;
+    st.any=b.t;st.last[type+side]=b.t;fireScan(sym,type,side,b.c,stop,why);break;
+  }
+}
+function fireScan(sym,type,side,entry,stop,why){
+  let risk=Math.abs(entry-stop);const minR=entry*.0015;if(!(risk>=minR)){risk=minR;stop=entry-side*risk}
+  const r2=v=>+(+v).toFixed(entry<1?4:2),tgt=entry+side*Math.max(risk*S.scanRR,entry*S.scanMinMove/100);
+  stop=r2(stop);
+  const s={id:SC.nid++,kind:'scan',type,side,sym,entry,stop,target:r2(tgt),risk:Math.abs(entry-stop),t:now(),status:'open',why};
+  SC.list.unshift(s);if(SC.list.length>300)SC.list.pop();SC.dirty=true;SC.unseen++;
+  alertSignal(s);
+}
+function trackScan(sym,b){
+  for(const s of SC.list){
+    if(s.status!=='open'||s.sym!==sym)continue;
+    const lost=s.side>0?b.l<=s.stop:b.h>=s.stop,won=s.side>0?b.h>=s.target:b.l<=s.target;
+    const end=(st,p)=>{s.status=st;s.pEnd=p;s.tEnd=b.t;s.r=(p-s.entry)*s.side/s.risk;SC.dirty=true};
+    if(lost)end('lost',s.stop);else if(won)end('won',s.target);else if(b.t-s.t>2*3600e3)end('expired',b.c);
+  }
+}
+function openChart(sym){
+  if(S.src!=='alpaca'){S.src='alpaca'}
+  S.sym.alpaca=sym;save();startFeed();toast(`Opening ${sym}`);
+  if(matchMedia('(max-width:900px)').matches)setMobile('heat');else setView('heat');
+}
+function updScanWatch(){
+  const el=document.getElementById('scanWatch');if(!el||el.offsetParent===null)return;
+  if(curSrc!=='alpaca'){el.textContent='The market scanner runs on the Alpaca feed. Choose Feed → Alpaca (stocks) to turn it on.';return}
+  if(!S.scanOn){el.textContent='Scanner is off. Turn it on in Settings → Market scanner.';return}
+  if(!SC.level){el.textContent='Alpaca refused the scanner subscription on your plan. Try fewer stocks in Settings → Market scanner.';return}
+  const n=S.scanAll?'all US stocks':scanSyms().length+' stocks';
+  el.textContent=`Scanning ${n} on 1-minute bars · ${SC.map.size} reporting · ${fmtQ(SC.bars)} bars received.${SC.level<2?' Day high, low and VWAP come from bars since you opened the page.':''} Each stock needs 5 minutes of bars before it can signal, and the page has to stay open.`;
 }
 
 /* ───────────── replay ───────────── */
@@ -1040,16 +1152,20 @@ function stockTrade(p,q,side){if(!(p>0&&q>0))return;const s=side===1||side===-1?
 function alpacaErr(m){const c=+m.code;return c===402?'login failed: check the key and secret in Settings':c===406?'connection limit: close other tabs using Alpaca':c===409?'your plan doesn’t include SIP: pick IEX in Settings':(m.msg||'error '+c)}
 function startAlpaca(sym){
   const key=(S.alpacaKey||'').trim(),sec=(S.alpacaSecret||'').trim(),fd=S.alpacaFeed==='sip'?'sip':'iex';
-  let ws=null,dead=false,ok=false;
+  let ws=null,dead=false,ok=false,authed=false;
+  const sub=()=>{authed=true;const list=S.scanOn&&SC.level>0?(S.scanAll?['*']:scanSyms()):[];const m={action:'subscribe',trades:[sym],quotes:[sym]};if(list.length){m.bars=list;if(SC.level>1)m.dailyBars=list}ws.send(JSON.stringify(m))};
   const connect=()=>{
     try{ws=new WebSocket(ALPACA_WS+fd)}catch(e){dead=true;return liveFail('alpaca',blocked(e))}
     ws.onmessage=ev=>{
       if(dead)return;let arr;try{arr=JSON.parse(ev.data)}catch(e){return}if(!Array.isArray(arr))arr=[arr];
       for(const m of arr){
         if(m.T==='success'&&m.msg==='connected')ws.send(JSON.stringify({action:'auth',key,secret:sec}));
-        else if(m.T==='success'&&m.msg==='authenticated')ws.send(JSON.stringify({action:'subscribe',trades:[sym],quotes:[sym]}));
+        else if(m.T==='success'&&m.msg==='authenticated')sub();
         else if(m.T==='subscription'){if(!ok){ok=true;onLive('Alpaca '+fd.toUpperCase(),sym)}}
+        else if(m.T==='error'&&authed&&SC.level>0&&S.scanOn&&![402,406,409].includes(+m.code)){SC.level--;SC.dirty=true;toast(SC.level?'Alpaca limited the scanner on your plan: scanning without daily data.':'Alpaca refused the scanner on your plan; the chart still works. Try fewer stocks in Settings.',8000);sub()}
         else if(m.T==='error'){dead=true;try{ws.close()}catch(e){}liveFail('alpaca',alpacaErr(m));return}
+        else if(m.T==='b'&&m.S)scanBar(m.S,{o:+m.o,h:+m.h,l:+m.l,c:+m.c,v:+m.v,t:Date.parse(m.t)||now()});
+        else if(m.T==='d'&&m.S)scanDaily(m.S,{o:+m.o,h:+m.h,l:+m.l,c:+m.c,v:+m.v,vw:+m.vw});
         else if(m.T==='q'&&m.S===sym)stockQuote(+m.bp,+m.bs*100,+m.ap,+m.as*100);
         else if(m.T==='t'&&m.S===sym)stockTrade(+m.p,+m.s,0);
       }
@@ -1393,7 +1509,7 @@ function frame(ts){
   if(visible($('#footWrap')))drawFoot();
   if(visible($('#vDom')))drawDom();
   if(ts-lastTape>200){lastTape=ts;if(RP.on)tapeDirty=tapeDirty||RP.play;drawTape()}
-  if(ts-lastStats>250){lastStats=ts;drawStats();renderSignals()}
+  if(ts-lastStats>250){lastStats=ts;drawStats();renderSignals();updWatch();updScanWatch()}
 }
 
 /* ───────────── interaction ───────────── */
@@ -1404,7 +1520,7 @@ function setView(v){
   const foot=v==='foot',sig=v==='sig';$('#heatWrap').hidden=foot||sig;$('#footWrap').hidden=!foot;$('#sigWrap').hidden=!sig;
   $$('.tabs button').forEach(b=>{const on=b.dataset.view===v;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});
   $('#chips').style.display=foot||sig?'none':'';$('#qMain').dataset.g=foot?'g-footprint':sig?'g-signals':'g-heatmap';
-  if(sig){SG.unseen=0;SG.dirty=true;renderSignals();updAlertUI()}
+  if(sig){SG.unseen=0;SC.unseen=0;SG.dirty=true;SC.dirty=true;renderSignals();updAlertUI();updScanWatch()}
 }
 function setMobile(m){
   if(m==='guide'){openSheet('guide');return}
@@ -1498,12 +1614,13 @@ $$('#chips .chip').forEach(c=>c.addEventListener('click',()=>{S[c.dataset.k]=!S[
 // settings sheet built from a schema
 const SET=[
   ['Stock data',[['alpacaKey','Alpaca API key ID','text'],['alpacaSecret','Alpaca secret key','pass'],['alpacaFeed','Alpaca feed','sel',[['iex','IEX (free plan)'],['sip','SIP, all exchanges ($99 plan)']]],['relayUrl','Schwab helper address','text']]],
-  ['Entry signals',[['setups','Show entry signals','bool'],['sigAbs','Wall holds (absorption)','bool'],['sigStop','Fake breakout (stop run)','bool'],['sigIce','Hidden buyer or seller (iceberg)','bool'],['sigBreak','Breakout retest','bool'],['sigRR','Target (× the risk)','range',1,4,.5],['alertSound','Alert sound','bool'],['ntfyTopic','Phone push topic (ntfy app)','text']]],
+  ['Market scanner',[['scanOn','Scan many stocks (Alpaca feed)','bool'],['scanList','Stocks to scan (comma separated)','text'],['scanAll','Scan all US stocks (needs a paid plan)','bool'],['scanRV','Volume surge needed (× normal)','range',2,10,.5],['scanRR','Target (× the risk)','range',2,6,.5],['scanMinMove','Smallest target move (%)','range',.2,3,.1]]],
+  ['Entry signals',[['sigSize','Signal size','sel',[['big','Big moves'],['scalp','Quick scalps']]],['setups','Show entry signals','bool'],['sigAbs','Wall holds (absorption)','bool'],['sigStop','Fake breakout (stop run)','bool'],['sigIce','Hidden buyer or seller (iceberg)','bool'],['sigBreak','Breakout retest','bool'],['sigRR','Target (× the risk)','range',1,4,.5],['alertSound','Alert sound','bool'],['ntfyTopic','Phone push topic (ntfy app)','text']]],
   ['Heatmap',[['contrast','Contrast','range',.3,3,.05],['bbo','Best bid and ask lines','bool']]],
   ['Trade bubbles',[['bubbles','Show bubbles','bool'],['bubbleMin','Minimum size (0 = auto)','num'],['bubbleScale','Bubble scale','range',.4,2.5,.05]]],
-  ['Absorption',[['absorption','Show absorption','bool'],['absWin','Window (ms)','range',300,5000,100],['absMult','Volume needed (× normal)','range',1.5,10,.5],['absTicks','Max price progress (steps)','range',0,8,1]]],
+  ['Absorption',[['absorption','Show absorption','bool'],['absWin','Window (ms)','range',300,5000,100],['absMult','Volume needed (× normal)','range',1.5,10,.5],['absTicks','Max price progress (ticks)','range',0,8,1]]],
   ['Icebergs',[['iceberg','Show icebergs','bool'],['iceMult','Executed ÷ displayed','range',1.5,8,.5]]],
-  ['Stop runs',[['stoprun','Show stop runs','bool'],['stopTicks','Min sweep (steps)','range',2,30,1],['stopWin','Window (ms)','range',300,3000,100]]],
+  ['Stop runs',[['stoprun','Show stop runs','bool'],['stopTicks','Min sweep (ticks)','range',2,30,1],['stopWin','Window (ms)','range',300,3000,100]]],
   ['Footprint',[['fpPeriod','Bar period','sel',[[15,'15 sec'],[30,'30 sec'],[60,'1 min'],[300,'5 min']]],['fpImb','Imbalance ratio','range',1.5,6,.5]]],
   ['Volume profile and orders',[['profile','Show volume profile','bool'],['orders','Show paper orders on heatmap','bool']]]
 ];
@@ -1514,7 +1631,7 @@ function renderSettings(){
     else if(type==='range'){c=`<input type="range" id="${id}" min="${a}" max="${b}" step="${s}" value="${v}">`;o=`<output for="${id}" class="num">${v}</output>`}
     else if(type==='num')c=`<input class="inp num" type="number" id="${id}" min="0" step="any" value="${v}" style="width:100%">`;
     else if(type==='sel')c=`<select id="${id}">${a.map(([val,t])=>`<option value="${val}" ${String(val)===String(v)?'selected':''}>${t}</option>`).join('')}</select>`;
-    else if(type==='text'||type==='pass')c=`<input class="inp" type="${type==='pass'?'password':'text'}" id="${id}" autocomplete="off" spellcheck="false" placeholder="${k==='relayUrl'?defaultRelay():k==='ntfyTopic'?'empty = no phone push':'paste here'}" style="width:100%">`;
+    else if(type==='text'||type==='pass')c=`<input class="inp" type="${type==='pass'?'password':'text'}" id="${id}" autocomplete="off" spellcheck="false" placeholder="${k==='relayUrl'?defaultRelay():k==='ntfyTopic'?'empty = no phone push':k==='scanList'?'default: 29 popular stocks':'paste here'}" style="width:100%">`;
     return`<div class="srow"><label for="${id}">${lab}</label>${c}${o||'<span></span>'}</div>`}).join('')).join('')
     +`<div style="display:flex;gap:8px;margin-top:24px;flex-wrap:wrap"><button class="btn" id="sReset">Reset paper account</button><button class="btn" id="sDef">Restore default settings</button></div>`;
   SET.forEach(([,rows])=>rows.forEach(([k,,type])=>{const el=$('#s_'+k);el.addEventListener(type==='range'?'input':'change',()=>{
@@ -1523,12 +1640,15 @@ function renderSettings(){
     save();syncChips();if(k==='fpPeriod')rebuildAgg();
     if(/^alpaca/.test(k)&&S.src==='alpaca'&&S.alpacaKey&&S.alpacaSecret){toast('Connecting to Alpaca…');startFeed()}
     if(k==='ntfyTopic'){S.ntfyTopic=S.ntfyTopic.replace(/[^A-Za-z0-9_-]/g,'');el.value=S.ntfyTopic;save()}
+    if(k==='scanList'&&el.value.trim()===SCAN_DEF)S.scanList='';
+    if(/^scan(On|All|List)$/.test(k)){SC.level=2;SC.dirty=true;if(curSrc==='alpaca')startFeed()}
     updAlertUI();if(k==='relayUrl'&&S.src==='relay')startFeed()})}));
   // text fields are filled by property, never pasted into markup
   for(const k of ['alpacaKey','alpacaSecret','relayUrl','ntfyTopic'])$('#s_'+k).value=S[k]||'';
+  $('#s_scanList').value=S.scanList||SCAN_DEF;
   $('#sHelp').addEventListener('click',e=>{e.preventDefault();openSheet('guide','g-stocks')});
   $('#sReset').addEventListener('click',()=>{resetPaper();toast('Paper account reset')});
-  $('#sDef').addEventListener('click',()=>{const keep={alertsOn:S.alertsOn,ntfyTopic:S.ntfyTopic,src:S.src,sym:S.sym,steps:S.steps,alpacaKey:S.alpacaKey,alpacaSecret:S.alpacaSecret,alpacaFeed:S.alpacaFeed,relayUrl:S.relayUrl};S={...DEF,...keep};save();syncChips();renderSettings();rebuildAgg();toast('Defaults restored')});
+  $('#sDef').addEventListener('click',()=>{const keep={scanList:S.scanList,alertsOn:S.alertsOn,ntfyTopic:S.ntfyTopic,src:S.src,sym:S.sym,steps:S.steps,alpacaKey:S.alpacaKey,alpacaSecret:S.alpacaSecret,alpacaFeed:S.alpacaFeed,relayUrl:S.relayUrl};S={...DEF,...keep};save();syncChips();renderSettings();rebuildAgg();toast('Defaults restored')});
 }
 
 $('#bAlerts').addEventListener('click',()=>{
@@ -1537,10 +1657,11 @@ $('#bAlerts').addEventListener('click',()=>{
   try{if('Notification' in window&&Notification.permission==='default'){const r=Notification.requestPermission(updAlertUI);if(r&&r.then)r.then(updAlertUI)}}catch(e){}
   updAlertUI();toast('Alerts on. Keep this page open to receive them.');
 });
-$('#bTestAl').addEventListener('click',()=>{audioOn();const p=E&&isFinite(E.last)?E.last:100,st=E&&E.step?E.step:.01;alertSignal({id:0,type:'abs',side:1,sym:curSym||'TEST',entry:p,stop:p-4*st,target:p+8*st},true);if(!S.alertsOn)toast('Banner only: turn on alerts for sound and notifications.')});
+$('#bTestAl').addEventListener('click',()=>{audioOn();const p=E&&isFinite(E.last)?E.last:100,st=E&&(E.unit||E.step)?(E.unit||E.step):.01;alertSignal({id:0,type:'abs',side:1,sym:curSym||'TEST',entry:p,stop:p-4*st,target:p+8*st},true);if(!S.alertsOn)toast('Banner only: turn on alerts for sound and notifications.')});
 $('#sigHelp').addEventListener('click',e=>{e.preventDefault();openSheet('guide','g-signals')});
 document.addEventListener('click',e=>{
   const pt=e.target.closest('[data-pt]');if(pt){paperSignal(pt.dataset.pt);return}
+  const oc=e.target.closest('[data-open]');if(oc){$('#sigBan').hidden=true;openChart(oc.dataset.open);return}
   if(e.target.closest('[data-go="sig"]')){$('#sigBan').hidden=true;matchMedia('(max-width:900px)').matches?setMobile('sig'):setView('sig');return}
   if(e.target.closest('[data-bx]'))$('#sigBan').hidden=true;
 });
